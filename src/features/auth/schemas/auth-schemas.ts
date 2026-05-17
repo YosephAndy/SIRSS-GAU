@@ -11,7 +11,7 @@ export const loginSchema = z.object({
     .min(6, 'Mínimo 6 caracteres'),
 })
 
-export const registerSchema = z.object({
+export const baseRegisterSchema = z.object({
   name: z
     .string()
     .min(2, 'Nombre mínimo 2 caracteres')
@@ -25,6 +25,9 @@ export const registerSchema = z.object({
     .min(6, 'Mínimo 6 caracteres')
     .regex(/[A-Z]/, 'Debe contener mayúscula')
     .regex(/[0-9]/, 'Debe contener número'),
+})
+
+export const registerSchema = baseRegisterSchema.extend({
   confirmPassword: z
     .string()
     .min(1, 'Confirma tu contraseña'),

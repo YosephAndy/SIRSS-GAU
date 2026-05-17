@@ -1,49 +1,238 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
   output   = "../app/generated/prisma"
-  engineType = "binary"
 }
+
+
+
+
 
 datasource db {
   provider = "postgresql"
 }
 
-enum Role {
-  USER
-  ADMIN
+// Roles del sistema
+model Role {
+  id    Int    @id @default(autoincrement())
+  name  String @unique // ADMIN, DRIVER, CITIZEN
+  users User[]
 }
 
+// Usuarios (Better Auth se integra con este modelo)
 model User {
-  id        String    @id @default(cuid())
-  name      String?
-  email     String    @unique
-  password  String
-  role      Role      @default(USER)
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  password      String? // solo si no usa OAuth
+  roleId        Int
+  role          Role      @relation(fields: [roleId], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
-  sessions  Session[]
+  // Relaciones específicas
+  driverProfile  DriverProfile? // si es DRIVER
+  citizenProfile CitizenProfile? // si es CITIZEN
+  assignedRoutes AssignedRoute[] @relation("DriverRoutes")
+  
+  // Corrección: Relación para incidentes reportados por el chofer
+  incidentsReported Incident[] @relation("DriverIncidents")
+  
+  // Corrección: Relación para lecturas GPS
+  gpsReadings GPSReading[]
 
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-
-  @@index([email])
+  // Mantenemos la relación con Session del esquema original
+  sessions Session[]
 }
 
+// Mantenemos el modelo Session del esquema original
 model Session {
-  id        String    @id @default(cuid())
+  id String @id @default(cuid())
 
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  token     String    @unique
+  token     String   @unique
   expiresAt DateTime
 
-  createdAt DateTime  @default(now())
+  createdAt DateTime @default(now())
 
   @@index([userId])
   @@index([token])
+}
+
+// Perfil de chofer (datos adicionales)
+model DriverProfile {
+  id           String          @id @default(cuid())
+  userId       String          @unique
+  user         User            @relation(fields: [userId], references: [id])
+  licensePlate String // placa del camión
+  phone        String
+  isActive     Boolean         @default(true)
+}
+
+// Perfil de ciudadano (datos opcionales)
+model CitizenProfile {
+  id        String     @id @default(cuid())
+  userId    String     @unique
+  user      User       @relation(fields: [userId], references: [id])
+  phone     String?
+  address   String?
+  incidents Incident[]
+}
+
+// Zonas (distritos, barrios)
+model Zone {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  geometry  Json? // GeoJSON para mapas (opcional)
+  schedules Schedule[]
+  routes    Route[]
+  incidents Incident[]
+  alerts    Alert[]
+}
+
+// Horarios base por zona
+model Schedule {
+  id        Int      @id @default(autoincrement())
+  zoneId    Int
+  zone      Zone     @relation(fields: [zoneId], references: [id])
+  day       Day
+  startTime String // HH:MM
+  endTime   String
+  createdAt DateTime @default(now())
+
+  @@unique([zoneId, day])
+}
+
+// Rutas de recolección (planificadas)
+model Route {
+  id          Int             @id @default(autoincrement())
+  name        String // ej: "Ruta Norte 1"
+  zoneId      Int
+  zone        Zone            @relation(fields: [zoneId], references: [id])
+  description String?
+  isActive    Boolean         @default(true)
+  assignments AssignedRoute[]
+  waypoints   Waypoint[] // puntos de la ruta
+}
+
+// Puntos de la ruta (orden secuencial)
+model Waypoint {
+  id      Int     @id @default(autoincrement())
+  routeId Int
+  route   Route   @relation(fields: [routeId], references: [id])
+  order   Int
+  lat     Float
+  lng     Float
+  address String?
+}
+
+// Asignación de ruta a un chofer en una fecha
+model AssignedRoute {
+  id              Int            @id @default(autoincrement())
+  routeId         Int
+  route           Route          @relation(fields: [routeId], references: [id])
+  driverId        String
+  driver          User           @relation("DriverRoutes", fields: [driverId], references: [id])
+  assignedAt      DateTime       @default(now())
+  date            DateTime       @map("date") // día específico
+  status          RouteStatus    @default(PENDING)
+
+  @@unique([routeId, date]) // una ruta por día
+}
+
+enum RouteStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+// Incidencias reportadas (ciudadano o sistema)
+model Incident {
+  id          Int             @id @default(autoincrement())
+  title       String
+  description String
+  type        IncidentType
+  status      IncidentStatus  @default(PENDING)
+  lat         Float? // ubicación
+  lng         Float?
+  zoneId      Int?
+  zone        Zone?           @relation(fields: [zoneId], references: [id])
+  citizenId   String? // si lo reporta un ciudadano logueado
+  citizen     CitizenProfile? @relation(fields: [citizenId], references: [userId])
+
+  // Corrección: Relación con el chofer que reporta
+  driverId String?
+  driver   User?   @relation("DriverIncidents", fields: [driverId], references: [id])
+
+  images     Json? // array de URLs de fotos
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+}
+
+enum IncidentType {
+  MISSED_COLLECTION
+  SPILL
+  BLOCKED_ROAD
+  VEHICLE_BREAKDOWN
+  OTHER
+}
+
+enum IncidentStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+}
+
+// Avisos públicos
+model Announcement {
+  id        Int       @id @default(autoincrement())
+  title     String
+  content   String
+  isActive  Boolean   @default(true)
+  priority  Priority  @default(NORMAL)
+  expiresAt DateTime? // si tiene caducidad
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+// Lecturas GPS (para monitoreo en tiempo real)
+model GPSReading {
+  id        Int      @id @default(autoincrement())
+  driverId  String
+  driver    User     @relation(fields: [driverId], references: [id])
+  lat       Float
+  lng       Float
+  speed     Float? // km/h
+  timestamp DateTime @default(now())
+}
+
+// Alertas enviadas a ciudadanos (push/email)
+model Alert {
+  id      Int      @id @default(autoincrement())
+  title   String
+  message String
+  zoneId  Int? // si es específica de zona
+  zone    Zone?    @relation(fields: [zoneId], references: [id])
+  sentAt  DateTime @default(now())
+}
+
+enum Day {
+  LUNES
+  MARTES
+  MIERCOLES
+  JUEVES
+  VIERNES
+  SABADO
+  DOMINGO
 }

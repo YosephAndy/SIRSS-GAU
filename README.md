@@ -37,10 +37,10 @@ Para levantar la aplicación localmente desde cero, sigue estos pasos en tu term
    docker compose -f dev-tools/sgau-db/docker-compose.yml up -d
    ```
 
-5. **Sincronizar las tablas y poblar datos semilla (Prisma):**
-   Crea la estructura de la base de datos e inserta los datos de prueba iniciales (usuarios, conductores y rutas de Cusco):
+5. **Sincronizar las tablas y crear roles iniciales (Prisma):**
+   Aplica las migraciones para crear la estructura de las tablas y luego ejecuta el seed para crear los roles obligatorios (ADMIN, DRIVER, CITIZEN):
    ```bash
-   npx prisma db push
+   npx prisma migrate dev
    npx prisma db seed
    ```
 

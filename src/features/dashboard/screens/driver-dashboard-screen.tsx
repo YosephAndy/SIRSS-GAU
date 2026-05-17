@@ -1,6 +1,6 @@
 import React from 'react'
 
-export default function DriverDashboardPage() {
+export function DriverDashboardScreen() {
   return (
     <div className="p-8 bg-zinc-50 min-h-screen font-sans dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
       <header className="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
