@@ -1,6 +1,6 @@
 import React from 'react'
 
-export default function CitizenDashboardPage() {
+export function CitizenDashboardScreen() {
   return (
     <div className="p-8 bg-zinc-50 min-h-screen font-sans dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
       <header className="mb-8">

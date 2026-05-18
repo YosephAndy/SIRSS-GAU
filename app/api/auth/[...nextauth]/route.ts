@@ -1,7 +1,8 @@
 import NextAuth, { type NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import { authService } from '@/features/auth/services/auth.service'
-import { loginSchema } from '@/features/auth/schemas/auth.schema'
+import { loginSchema } from '@/features/auth/schemas/auth-schemas'
+
 import { JWT } from 'next-auth/jwt'
 
 declare module 'next-auth' {
@@ -45,7 +46,7 @@ const options: NextAuthOptions = {
           return {
             id: user.id,
             email: user.email,
-            role: user.role,
+            role: (user.role as any).name,
           }
         } catch (error) {
           console.error('Auth error:', error)

@@ -25,7 +25,7 @@ Este documento describe la arquitectura oficial de **SIRSS-GAU** (Sistema Inteli
 * **Lenguaje**: TypeScript
 * **ORM**: Prisma ORM
 * **Base de Datos**: PostgreSQL (levantada localmente mediante Docker)
-* **Autenticación**: Better Auth (soporte nativo para sesiones seguras y Roles/RBAC)
+* **Autenticación**: NextAuth.js (sesiones seguras y control de acceso basado en roles)
 * **Estilos**: TailwindCSS v4
 * **Manejo de Estado**: Zustand (únicamente para estados de interfaz de usuario)
 * **Validación**: Zod
@@ -113,7 +113,7 @@ sirs-sgau/
 │   │   └── about/
 │   │
 │   ├── api/                             # Integraciones y Webhooks externos
-│   │   ├── auth/                        # Endpoints de autenticación (Better Auth)
+│   │   ├── auth/                        # Endpoints de autenticación (NextAuth.js)
 │   │   ├── gps/                         # Receptor de coordenadas GPS IoT
 │   │   └── webhooks/                    # Webhooks municipales o pasarelas
 │   │
@@ -208,4 +208,54 @@ Para mantener una comunicación de datos consistente entre cliente y servidor, e
 
 ### 5.3. Seguridad y Autorización (RBAC)
 * La lógica de permisos de los tres roles principales del sistema está centralizada en [lib/utils/permissions.ts](file:///c:/Users/USER/Desktop/SIRSS-GAU/sirs-sgau/lib/utils/permissions.ts).
-* El acceso al panel administrativo (`/admin`), portal del chofer (`/driver`) y portal ciudadano (`/citizen`) está custodiado por sesiones de **Better Auth** e interactores de permisos en la raíz de enrutamiento.
+* El acceso al panel administrativo (`/admin`), portal del chofer (`/driver`) y portal ciudadano (`/citizen`) está custodiado por sesiones de **NextAuth.js** e interactores de permisos en la raíz de enrutamiento.
+
+---
+
+## 6. Diagrama de Arquitectura
+
+A continuación se presenta un diagrama de alto nivel de la arquitectura del sistema:
+
+```mermaid
+graph TD
+    subgraph Client ["Cliente (Navegador)"]
+        Landing["Landing Page (Pública)"]
+        AdminPortal["Portal Admin"]
+        DriverPortal["Portal Chofer"]
+        CitizenPortal["Portal Ciudadano"]
+    end
+
+    subgraph Server ["Servidor (Next.js App Router)"]
+        subgraph Auth ["Autenticación"]
+            NextAuth["NextAuth.js"]
+        end
+
+        subgraph Features ["Dominios (src/features)"]
+            F_Users["Users"]
+            F_Routes["Routes"]
+            F_Incidents["Incidents"]
+            F_Monitoring["Monitoring"]
+        end
+
+        subgraph Data ["Acceso a Datos"]
+            Prisma["Prisma ORM"]
+        end
+    end
+
+    subgraph DB ["Base de Datos"]
+        Postgres[(PostgreSQL)]
+    end
+
+    Landing --> Server
+    AdminPortal --> NextAuth
+    DriverPortal --> NextAuth
+    CitizenPortal --> NextAuth
+
+    NextAuth --> Prisma
+    F_Users --> Prisma
+    F_Routes --> Prisma
+    F_Incidents --> Prisma
+    F_Monitoring --> Prisma
+
+    Prisma --> Postgres
+```

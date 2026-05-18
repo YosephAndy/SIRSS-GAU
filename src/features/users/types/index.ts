@@ -2,7 +2,11 @@ export type User = {
   id: string
   name: string | null
   email: string
-  role: 'USER' | 'ADMIN'
+  roleId: number
+  role?: {
+    id: number
+    name: string
+  }
   createdAt: Date
   updatedAt: Date
 }

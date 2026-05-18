@@ -1,4 +1,5 @@
-import { registerSchema } from '@/features/auth/schemas/auth.schema'
+import { baseRegisterSchema } from '@/features/auth/schemas/auth-schemas'
+
 import { authService } from '@/features/auth/services/auth.service'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -7,7 +8,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
 
     // Validar datos con Zod
-    const { email, password, name } = await registerSchema.parseAsync(body)
+    const { email, password, name } = await baseRegisterSchema.parseAsync(body)
 
     // Registrar usuario
     await authService.register({
