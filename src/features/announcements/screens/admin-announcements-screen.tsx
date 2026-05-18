@@ -7,11 +7,13 @@ import { announcementSchema } from '../schemas/announcement-schema';
 import * as z from 'zod';
 import { PlusCircle, FileText, LayoutDashboard } from 'lucide-react';
 import Link from 'next/link';
+import { createAnnouncementAction } from '../actions/create-announcement';
 
 type AnnouncementFormValues = z.infer<typeof announcementSchema>;
 
 export function AdminAnnouncementsScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [serverMessage, setServerMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   const {
     register,
@@ -29,13 +31,19 @@ export function AdminAnnouncementsScreen() {
 
   const onSubmit = async (data: AnnouncementFormValues) => {
     setIsSubmitting(true);
+    setServerMessage(null);
     try {
-      // API integration will be done in the next task
-      console.log('Valid data ready to submit:', data);
-      alert('Aviso creado exitosamente (Simulación)');
-      reset();
+      const response = await createAnnouncementAction(data);
+      if (response.success) {
+        setServerMessage({ type: 'success', text: response.message || 'Publicado con éxito' });
+        reset();
+        setTimeout(() => setServerMessage(null), 5000);
+      } else {
+        setServerMessage({ type: 'error', text: response.message || 'Error desconocido' });
+      }
     } catch (error) {
       console.error(error);
+      setServerMessage({ type: 'error', text: 'Ocurrió un error inesperado.' });
     } finally {
       setIsSubmitting(false);
     }
@@ -65,6 +73,12 @@ export function AdminAnnouncementsScreen() {
           <PlusCircle size={22} className="text-blue-600" />
           Publicar Nuevo Aviso
         </h2>
+
+        {serverMessage && (
+          <div className={`p-4 mb-6 rounded-lg font-medium text-sm ${serverMessage.type === 'success' ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+            {serverMessage.text}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <div>
