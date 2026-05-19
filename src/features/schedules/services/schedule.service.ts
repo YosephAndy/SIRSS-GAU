@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import type {
   ScheduleWithZone,
   ScheduleFilterInput,
+  CreateScheduleInput,
 } from '@/features/schedules/types/schedule.types'
 
 /** Incluye siempre la zona anidada en las queries de horarios. */
@@ -118,6 +119,18 @@ export async function getScheduleById(
 ): Promise<ScheduleWithZone | null> {
   return prisma.schedule.findUnique({
     where: { id },
+    include: scheduleWithZoneInclude,
+  })
+}
+
+/**
+ * Crea un nuevo horario en la base de datos.
+ */
+export async function createSchedule(
+  data: CreateScheduleInput
+): Promise<ScheduleWithZone> {
+  return prisma.schedule.create({
+    data,
     include: scheduleWithZoneInclude,
   })
 }
