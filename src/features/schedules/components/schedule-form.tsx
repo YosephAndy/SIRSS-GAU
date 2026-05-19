@@ -3,9 +3,10 @@
 import React from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Save, X } from 'lucide-react'
+import { Save, X, Loader2 } from 'lucide-react'
 import { scheduleFormSchema, type ScheduleFormValues } from '../schemas/schedule-form.schema'
 import { WasteType } from '@/generated/prisma'
+import { createScheduleAction } from '../actions/schedule.actions'
 import type { ZoneRecord } from '@/features/zones/types/zone.types'
 
 interface ScheduleFormProps {
@@ -51,10 +52,18 @@ export function ScheduleForm({ zones, onCancel, onSubmitSuccess }: ScheduleFormP
   }
 
   const onSubmit = async (data: ScheduleFormValues) => {
-    // TODO: En la Tarea 5 conectaremos esto con el Server Action real
-    console.log('Formulario válido, datos listos para enviar:', data)
-    alert('Formulario validado correctamente. (El guardado real se hará en la Tarea 5)')
-    if (onSubmitSuccess) onSubmitSuccess()
+    try {
+      const response = await createScheduleAction(data)
+      
+      if (response.success) {
+        if (onSubmitSuccess) onSubmitSuccess()
+      } else {
+        alert('Error: ' + response.error)
+      }
+    } catch (error) {
+      alert('Ocurrió un error inesperado de conexión.')
+      console.error(error)
+    }
   }
 
   return (
@@ -173,10 +182,14 @@ export function ScheduleForm({ zones, onCancel, onSubmitSuccess }: ScheduleFormP
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex items-center gap-2 px-8 py-3 rounded-xl font-bold bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-200 hover:scale-105 transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 px-8 py-3 rounded-xl font-bold bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-200 hover:scale-105 transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
           >
-            <Save size={18} />
-            {isSubmitting ? 'Validando...' : 'Guardar Horario'}
+            {isSubmitting ? (
+              <Loader2 size={18} className="animate-spin" />
+            ) : (
+              <Save size={18} />
+            )}
+            {isSubmitting ? 'Guardando...' : 'Guardar Horario'}
           </button>
         </div>
       </form>
