@@ -4,8 +4,8 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client-js"
-  output   = "../app/generated/prisma"
+  provider   = "prisma-client-js"
+  output     = "../app/generated/prisma"
   engineType = "binary"
 }
 
@@ -13,10 +13,29 @@ datasource db {
   provider = "postgresql"
 }
 
+// ─────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────
+
 enum Role {
   USER
   ADMIN
 }
+
+/**
+ * Tipo de residuo que se recolecta en un horario determinado.
+ * Permite filtrar horarios por categoría de desecho.
+ */
+enum WasteType {
+  ORGANIC    // Restos orgánicos (comida, frutas, verduras)
+  INORGANIC  // Plásticos, vidrios, metales
+  PAPER      // Papel y cartón
+  HAZARDOUS  // Residuos peligrosos (pilas, electrónicos)
+}
+
+// ─────────────────────────────────────────────
+// Auth Models
+// ─────────────────────────────────────────────
 
 model User {
   id        String    @id @default(cuid())
@@ -46,4 +65,61 @@ model Session {
 
   @@index([userId])
   @@index([token])
+}
+
+// ─────────────────────────────────────────────
+// Domain Models — Zonas y Horarios
+// ─────────────────────────────────────────────
+
+/**
+ * Zona geográfica de la ciudad del Cusco cubierta por el servicio de recolección.
+ * Cada zona agrupa un conjunto de calles y tiene uno o más horarios asignados.
+ */
+model Zone {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  description String?
+  /// Color hexadecimal para representar la zona en el mapa y la UI.
+  color       String?    @default("#86efac")
+
+  schedules   Schedule[]
+
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([name])
+}
+
+/**
+ * Horario de recolección de residuos para una zona o calle específica.
+ * Un horario pertenece a una zona y puede referenciar una calle puntual.
+ */
+model Schedule {
+  id         String    @id @default(cuid())
+
+  zoneId     String
+  zone       Zone      @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+
+  /// Nombre de calle específica dentro de la zona (opcional).
+  /// Permite búsquedas granulares por dirección del ciudadano.
+  streetName String?
+
+  /// Hora de inicio en formato "HH:MM" (ej: "06:00"). Localizado a America/Lima.
+  startTime  String
+  /// Hora de fin en formato "HH:MM" (ej: "08:00"). Localizado a America/Lima.
+  endTime    String
+
+  /// Días de la semana en que aplica el horario. Ej: ["LUN", "MIE", "VIE"]
+  daysOfWeek String[]
+
+  wasteType  WasteType @default(ORGANIC)
+
+  /// Permite desactivar un horario sin eliminarlo (soft-disable).
+  isActive   Boolean   @default(true)
+
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([zoneId])
+  @@index([streetName])
 }
