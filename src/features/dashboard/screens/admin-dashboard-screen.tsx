@@ -1,10 +1,13 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import { signOut } from 'next-auth/react'
-import { Leaf, Truck, Trash2, CheckCircle, AlertTriangle, MapPin, Settings, LogOut } from 'lucide-react'
+import { Leaf, Truck, Trash2, CheckCircle, AlertTriangle, MapPin, Settings, LogOut, FileText, Plus } from 'lucide-react'
+import { CreateAnnouncementModal } from '@/features/announcements/components/create-announcement-modal'
 
 export function AdminDashboardScreen() {
+  const [isAnnouncementModalOpen, setIsAnnouncementModalOpen] = useState(false);
+
   return (
     <div className="p-8 bg-[#f8fafc] min-h-screen font-sans text-slate-800 relative overflow-hidden">
       {/* Background blobs for premium feel */}
@@ -23,6 +26,13 @@ export function AdminDashboardScreen() {
           <p className="text-slate-500 mt-1 text-sm">Gestión Inteligente de Residuos Sólidos - Cusco</p>
         </div>
         <div className="flex gap-4">
+          <button 
+            onClick={() => setIsAnnouncementModalOpen(true)}
+            className="flex items-center gap-2 px-4 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition-all shadow-sm"
+          >
+            <Plus size={20} />
+            Publicar Aviso
+          </button>
           <button className="p-3 rounded-xl bg-white border border-slate-100 hover:bg-slate-50 transition-all shadow-sm">
             <Settings size={20} className="text-slate-600" />
           </button>
@@ -139,6 +149,11 @@ export function AdminDashboardScreen() {
           </div>
         </div>
       </div>
+      
+      <CreateAnnouncementModal 
+        isOpen={isAnnouncementModalOpen} 
+        onClose={() => setIsAnnouncementModalOpen(false)} 
+      />
     </div>
   )
 }
