@@ -17,3 +17,4 @@ export type IncidentRecord = IncidentReportPayload & {
   createdAt: string
   updatedAt: string
 }
+

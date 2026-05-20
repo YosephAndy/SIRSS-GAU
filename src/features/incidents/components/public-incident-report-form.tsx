@@ -52,7 +52,11 @@ export function PublicIncidentReportForm() {
     setIsSubmitting(true)
 
     try {
+<<<<<<< HEAD
+      const response = await fetch('/api/incident-reports', {
+=======
       const response = await fetch('/api/incidents', {
+>>>>>>> origin/develop
         method: 'POST',
         body: formData,
       })

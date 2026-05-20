@@ -82,7 +82,7 @@ export default function CleanCityLanding() {
                 <MapPin size={20} />
                 Consultar mi zona
               </Link>
-              <Link href="/alerts" className="flex items-center justify-center gap-2 px-8 py-4 bg-white text-slate-700 font-bold rounded-2xl shadow-lg shadow-slate-200 hover:bg-[#f8fafc] hover:scale-105 transition-all border border-slate-100">
+              <Link href="/reportes" className="flex items-center justify-center gap-2 px-8 py-4 bg-white text-slate-700 font-bold rounded-2xl shadow-lg shadow-slate-200 hover:bg-[#f8fafc] hover:scale-105 transition-all border border-slate-100">
                 <AlertTriangle size={20} />
                 Reportar incidencia
               </Link>

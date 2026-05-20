@@ -9,6 +9,7 @@ RUN npm ci
 
 COPY . .
 
+RUN npx prisma generate
 RUN npm run build
 
 # Production stage
@@ -25,6 +26,7 @@ RUN npm ci --only=production
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/app/generated ./app/generated
 
 # Ejecutar migraciones y start
 EXPOSE 3000
