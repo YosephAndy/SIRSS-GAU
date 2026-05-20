@@ -1,40 +1,95 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getAllSchedules } from '@/features/schedules/services/schedule.service'
+import { prisma } from '@/lib/prisma'
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
-    const zonaParam = searchParams.get('zona') || searchParams.get('zoneId')
-    const search = searchParams.get('search')
-    const streetName = searchParams.get('streetName')
+    const zoneIdParam = searchParams.get('zoneId')
+    const zoneName = searchParams.get('zone')
+    const street = searchParams.get('street')
 
-    const allSchedules = await getAllSchedules()
-
-    if (zonaParam) {
-      const filtered = allSchedules.filter(s => String(s.zoneId) === zonaParam)
-      return NextResponse.json(filtered)
+    // 1. Filter by zoneId directly
+    if (zoneIdParam) {
+      const zoneId = parseInt(zoneIdParam, 10)
+      if (isNaN(zoneId)) {
+        return NextResponse.json({ error: 'zoneId inválido' }, { status: 400 })
+      }
+      const schedules = await prisma.schedule.findMany({
+        where: { zoneId },
+        include: { zone: true },
+        orderBy: { startTime: 'asc' },
+      })
+      return NextResponse.json(schedules)
     }
 
-    if (streetName) {
-      const term = streetName.toLowerCase().trim()
-      const filtered = allSchedules.filter(s =>
-        s.referenceStreet?.toLowerCase().includes(term) ||
-        s.referencePoint?.toLowerCase().includes(term)
+    // 2. Filter by zone name
+    if (zoneName) {
+      const schedules = await prisma.schedule.findMany({
+        where: {
+          zone: {
+            name: {
+              contains: zoneName,
+              mode: 'insensitive',
+            },
+          },
+        },
+        include: { zone: true },
+        orderBy: { startTime: 'asc' },
+      })
+      return NextResponse.json(schedules)
+    }
+
+    // 3. Filter by street (waypoints matching the address)
+    if (street) {
+      const matchingWaypoints = await prisma.waypoint.findMany({
+        where: {
+          address: {
+            contains: street,
+            mode: 'insensitive',
+          },
+        },
+        select: {
+          route: {
+            select: {
+              zoneId: true,
+            },
+          },
+        },
+      })
+
+      const zoneIds = Array.from(
+        new Set(
+          matchingWaypoints
+            .map((wp) => wp.route?.zoneId)
+            .filter((id): id is number => typeof id === 'number')
+        )
       )
-      return NextResponse.json(filtered)
+
+      if (zoneIds.length === 0) {
+        return NextResponse.json([])
+      }
+
+      const schedules = await prisma.schedule.findMany({
+        where: {
+          zoneId: {
+            in: zoneIds,
+          },
+        },
+        include: { zone: true },
+        orderBy: { startTime: 'asc' },
+      })
+      return NextResponse.json(schedules)
     }
 
-    if (search) {
-      const term = search.toLowerCase()
-      const filtered = allSchedules.filter(s =>
-        s.zone?.name.toLowerCase().includes(term) ||
-        s.referenceStreet?.toLowerCase().includes(term) ||
-        s.referencePoint?.toLowerCase().includes(term)
-      )
-      return NextResponse.json(filtered)
-    }
-
-    return NextResponse.json(allSchedules)
+    // Default: return all schedules
+    const schedules = await prisma.schedule.findMany({
+      include: { zone: true },
+      orderBy: [
+        { day: 'asc' },
+        { startTime: 'asc' },
+      ],
+    })
+    return NextResponse.json(schedules)
   } catch (error) {
     console.error('Error en GET /api/schedules:', error)
     return new NextResponse('Internal Error', { status: 500 })
