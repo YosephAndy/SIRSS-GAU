@@ -4,7 +4,7 @@ import type { IncidentReportPayload } from '@/features/incidents/types/incident.
 export async function createIncidentReport(
   payload: IncidentReportPayload
 ) {
-  return prisma.incident.create({
+  return prisma.incidentReport.create({
     data: payload,
   })
 }

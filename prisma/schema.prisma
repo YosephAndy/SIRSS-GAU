@@ -237,7 +237,7 @@ enum Day {
   DOMINGO
 }
 
-model Incident {
+model IncidentReport {
   id          String   @id @default(cuid())
   type        String
   location    String
@@ -247,3 +247,5 @@ model Incident {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
+
+
