@@ -4,6 +4,8 @@ import { getAllZones } from '@/features/zones/services/zone.service'
 import { AdminSchedulesClient } from '@/features/schedules/components/admin-schedules-client'
 import { Metadata } from 'next'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Gestión de Horarios | Panel Admin',
 }
