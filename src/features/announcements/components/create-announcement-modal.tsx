@@ -6,8 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { announcementSchema } from '../schemas/announcement-schema';
 import * as z from 'zod';
 import { PlusCircle, FileText, X } from 'lucide-react';
-// Note: We need to import the server action, but for now we'll simulate or use the real one if it exists in the branch.
-// Since we are on feat/SIRSS-15, the server action from SIRSS-16 might not be here. We will just use standard simulation or try to import it.
+import { createAnnouncementAction } from '../actions/create-announcement';
 
 type AnnouncementFormValues = z.infer<typeof announcementSchema>;
 
@@ -38,14 +37,17 @@ export function CreateAnnouncementModal({ isOpen, onClose }: CreateAnnouncementM
     setIsSubmitting(true);
     setServerMessage(null);
     try {
-      // Simulate API or use action
-      console.log('Valid data ready to submit:', data);
-      setServerMessage({ type: 'success', text: 'Publicado con éxito (Simulación)' });
-      reset();
-      setTimeout(() => {
-        setServerMessage(null);
-        onClose();
-      }, 2000);
+      const response = await createAnnouncementAction(data);
+      if (response.success) {
+        setServerMessage({ type: 'success', text: response.message || 'Publicado con éxito' });
+        reset();
+        setTimeout(() => {
+          setServerMessage(null);
+          onClose();
+        }, 2000);
+      } else {
+        setServerMessage({ type: 'error', text: response.message || 'Ocurrió un error al publicar el aviso.' });
+      }
     } catch (error) {
       console.error(error);
       setServerMessage({ type: 'error', text: 'Ocurrió un error inesperado.' });
