@@ -123,3 +123,14 @@ model Schedule {
   @@index([zoneId])
   @@index([streetName])
 }
+
+model Incident {
+  id          String   @id @default(cuid())
+  type        String
+  location    String
+  description String
+  photoName   String?
+  photoType   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
