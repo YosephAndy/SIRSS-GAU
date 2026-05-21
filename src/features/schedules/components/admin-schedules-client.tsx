@@ -3,9 +3,9 @@
 import React, { useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PlusCircle, Trash2, Clock, MapPin, Calendar, X, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { PlusCircle, Trash2, Clock, MapPin, Calendar, X, AlertCircle, CheckCircle2, Edit2 } from 'lucide-react'
 import { scheduleFormSchema, type ScheduleFormValues } from '../schemas/schedule.schema'
-import { createScheduleAction, deleteScheduleAction } from '../actions/schedule.actions'
+import { createScheduleAction, deleteScheduleAction, updateScheduleAction } from '../actions/schedule.actions'
 
 type Zone = { id: number; name: string }
 type Schedule = {
@@ -50,6 +50,7 @@ export function AdminSchedulesClient({ initialSchedules, zones }: AdminSchedules
   const [isPending, startTransition] = useTransition()
   const [serverMessage, setServerMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [editingId, setEditingId] = useState<number | null>(null)
 
   const {
     register,
@@ -67,20 +68,43 @@ export function AdminSchedulesClient({ initialSchedules, zones }: AdminSchedules
   const onSubmit = async (data: ScheduleFormValues) => {
     setServerMessage(null)
     startTransition(async () => {
-      const result = await createScheduleAction(data)
+      let result;
+      if (editingId) {
+        result = await updateScheduleAction(editingId, data);
+      } else {
+        result = await createScheduleAction(data);
+      }
+
       if (result.success && result.data) {
-        // Optimistically add to local state
-        setSchedules((prev) => [...prev, result.data as Schedule])
-        setServerMessage({ type: 'success', text: result.message || 'Horario registrado exitosamente.' })
+        if (editingId) {
+          setSchedules((prev) => prev.map((s) => s.id === editingId ? result.data as Schedule : s))
+          setServerMessage({ type: 'success', text: result.message || 'Horario actualizado exitosamente.' })
+        } else {
+          setSchedules((prev) => [...prev, result.data as Schedule])
+          setServerMessage({ type: 'success', text: result.message || 'Horario registrado exitosamente.' })
+        }
         reset()
         setTimeout(() => {
           setServerMessage(null)
           setIsModalOpen(false)
+          setEditingId(null)
         }, 2000)
       } else {
-        setServerMessage({ type: 'error', text: result.message || 'Error al registrar el horario.' })
+        setServerMessage({ type: 'error', text: result.message || 'Error al guardar el horario.' })
       }
     })
+  }
+
+  const handleEdit = (schedule: Schedule) => {
+    setEditingId(schedule.id)
+    reset({
+      zoneId: schedule.zoneId,
+      day: schedule.day as any,
+      startTime: schedule.startTime,
+      endTime: schedule.endTime,
+    })
+    setIsModalOpen(true)
+    setServerMessage(null)
   }
 
   const handleDelete = async (id: number) => {
@@ -111,7 +135,7 @@ export function AdminSchedulesClient({ initialSchedules, zones }: AdminSchedules
           </div>
           <button
             id="add-schedule-btn"
-            onClick={() => { setIsModalOpen(true); setServerMessage(null); reset() }}
+            onClick={() => { setIsModalOpen(true); setServerMessage(null); reset(); setEditingId(null); }}
             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-xl transition-colors text-sm shadow-sm"
           >
             <PlusCircle size={18} />
@@ -188,16 +212,26 @@ export function AdminSchedulesClient({ initialSchedules, zones }: AdminSchedules
                   <span className="text-sm">{schedule.startTime} – {schedule.endTime}</span>
                 </div>
 
-                {/* Delete button */}
-                <button
-                  id={`delete-schedule-${schedule.id}`}
-                  onClick={() => handleDelete(schedule.id)}
-                  disabled={deletingId === schedule.id || isPending}
-                  className="absolute top-4 right-4 p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover:opacity-100 disabled:opacity-50"
-                  title="Eliminar horario"
-                >
-                  <Trash2 size={14} />
-                </button>
+                {/* Edit and Delete buttons */}
+                <div className="absolute top-4 right-4 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button
+                    onClick={() => handleEdit(schedule)}
+                    disabled={deletingId === schedule.id || isPending}
+                    className="p-1.5 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all disabled:opacity-50"
+                    title="Editar horario"
+                  >
+                    <Edit2 size={14} />
+                  </button>
+                  <button
+                    id={`delete-schedule-${schedule.id}`}
+                    onClick={() => handleDelete(schedule.id)}
+                    disabled={deletingId === schedule.id || isPending}
+                    className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
+                    title="Eliminar horario"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -216,12 +250,12 @@ export function AdminSchedulesClient({ initialSchedules, zones }: AdminSchedules
                   <Clock size={20} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-slate-800">Nuevo Horario</h2>
-                  <p className="text-xs text-slate-500">Registra un horario de recolección</p>
+                  <h2 className="text-lg font-bold text-slate-800">{editingId ? 'Editar Horario' : 'Nuevo Horario'}</h2>
+                  <p className="text-xs text-slate-500">{editingId ? 'Modifica el horario de recolección' : 'Registra un horario de recolección'}</p>
                 </div>
               </div>
               <button
-                onClick={() => { setIsModalOpen(false); setServerMessage(null); reset() }}
+                onClick={() => { setIsModalOpen(false); setServerMessage(null); reset(); setEditingId(null); }}
                 className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <X size={18} />
@@ -302,7 +336,7 @@ export function AdminSchedulesClient({ initialSchedules, zones }: AdminSchedules
             <div className="p-6 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-3">
               <button
                 type="button"
-                onClick={() => { setIsModalOpen(false); setServerMessage(null); reset() }}
+                onClick={() => { setIsModalOpen(false); setServerMessage(null); reset(); setEditingId(null); }}
                 className="px-5 py-2.5 text-sm font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-200 rounded-xl transition-colors"
               >
                 Cancelar
@@ -314,7 +348,7 @@ export function AdminSchedulesClient({ initialSchedules, zones }: AdminSchedules
                 disabled={isSubmitting || isPending}
                 className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 px-6 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
-                {isSubmitting || isPending ? 'Guardando...' : 'Registrar Horario'}
+                {isSubmitting || isPending ? 'Guardando...' : (editingId ? 'Actualizar Horario' : 'Registrar Horario')}
               </button>
             </div>
           </div>

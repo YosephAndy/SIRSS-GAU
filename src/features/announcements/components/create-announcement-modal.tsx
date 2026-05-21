@@ -6,16 +6,22 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { announcementSchema } from '../schemas/announcement-schema';
 import * as z from 'zod';
 import { PlusCircle, FileText, X } from 'lucide-react';
-import { createAnnouncementAction } from '../actions/create-announcement';
+import { createAnnouncementAction, updateAnnouncementAction } from '../actions/create-announcement';
 
 type AnnouncementFormValues = z.infer<typeof announcementSchema>;
 
 interface CreateAnnouncementModalProps {
   isOpen: boolean;
   onClose: () => void;
+  editingAnnouncement?: {
+    id: number;
+    title: string;
+    content: string;
+    priority: string;
+  } | null;
 }
 
-export function CreateAnnouncementModal({ isOpen, onClose }: CreateAnnouncementModalProps) {
+export function CreateAnnouncementModal({ isOpen, onClose, editingAnnouncement }: CreateAnnouncementModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverMessage, setServerMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
@@ -27,26 +33,43 @@ export function CreateAnnouncementModal({ isOpen, onClose }: CreateAnnouncementM
   } = useForm<AnnouncementFormValues>({
     resolver: zodResolver(announcementSchema),
     defaultValues: {
-      title: '',
-      content: '',
-      priority: 'NORMAL',
+      title: editingAnnouncement?.title || '',
+      content: editingAnnouncement?.content || '',
+      priority: (editingAnnouncement?.priority as any) || 'NORMAL',
     }
   });
+
+  // Effect to reset form when editingAnnouncement changes
+  React.useEffect(() => {
+    if (isOpen) {
+      reset({
+        title: editingAnnouncement?.title || '',
+        content: editingAnnouncement?.content || '',
+        priority: (editingAnnouncement?.priority as any) || 'NORMAL',
+      });
+      setServerMessage(null);
+    }
+  }, [editingAnnouncement, isOpen, reset]);
 
   const onSubmit = async (data: AnnouncementFormValues) => {
     setIsSubmitting(true);
     setServerMessage(null);
     try {
-      const response = await createAnnouncementAction(data);
+      let response;
+      if (editingAnnouncement) {
+        response = await updateAnnouncementAction(editingAnnouncement.id, data);
+      } else {
+        response = await createAnnouncementAction(data);
+      }
+      
       if (response.success) {
-        setServerMessage({ type: 'success', text: response.message || 'Publicado con éxito' });
-        reset();
+        setServerMessage({ type: 'success', text: response.message || (editingAnnouncement ? 'Actualizado con éxito' : 'Publicado con éxito') });
         setTimeout(() => {
           setServerMessage(null);
           onClose();
-        }, 2000);
+        }, 1500);
       } else {
-        setServerMessage({ type: 'error', text: response.message || 'Ocurrió un error al publicar el aviso.' });
+        setServerMessage({ type: 'error', text: response.message || 'Ocurrió un error al guardar.' });
       }
     } catch (error) {
       console.error(error);
@@ -69,8 +92,8 @@ export function CreateAnnouncementModal({ isOpen, onClose }: CreateAnnouncementM
               <FileText size={20} />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-800">Publicar Nuevo Aviso</h2>
-              <p className="text-sm text-slate-500">Crea comunicados para la ciudadanía.</p>
+              <h2 className="text-xl font-bold text-slate-800">{editingAnnouncement ? 'Editar Aviso' : 'Publicar Nuevo Aviso'}</h2>
+              <p className="text-sm text-slate-500">{editingAnnouncement ? 'Modifica la información del comunicado.' : 'Crea comunicados para la ciudadanía.'}</p>
             </div>
           </div>
           <button 
@@ -152,7 +175,7 @@ export function CreateAnnouncementModal({ isOpen, onClose }: CreateAnnouncementM
             disabled={isSubmitting}
             className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 px-6 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            {isSubmitting ? 'Publicando...' : 'Publicar Aviso'}
+            {isSubmitting ? 'Guardando...' : (editingAnnouncement ? 'Actualizar Aviso' : 'Publicar Aviso')}
           </button>
         </div>
 

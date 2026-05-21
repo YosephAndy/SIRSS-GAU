@@ -2,11 +2,17 @@
 
 import React, { useState } from 'react'
 import { signOut } from 'next-auth/react'
-import { Leaf, Truck, Trash2, CheckCircle, AlertTriangle, MapPin, Settings, LogOut, FileText, Plus } from 'lucide-react'
+import { Leaf, Truck, Trash2, CheckCircle, AlertTriangle, MapPin, Settings, LogOut, FileText, Plus, Edit2 } from 'lucide-react'
 import { CreateAnnouncementModal } from '@/features/announcements/components/create-announcement-modal'
 
-export function AdminDashboardScreen() {
+export function AdminDashboardScreen({ initialAnnouncements = [] }: { initialAnnouncements?: any[] }) {
   const [isAnnouncementModalOpen, setIsAnnouncementModalOpen] = useState(false);
+  const [editingAnnouncement, setEditingAnnouncement] = useState<any | null>(null);
+
+  const handleEditAnnouncement = (announcement: any) => {
+    setEditingAnnouncement(announcement);
+    setIsAnnouncementModalOpen(true);
+  };
 
   return (
     <div className="p-8 bg-[#f8fafc] min-h-screen font-sans text-slate-800 relative overflow-hidden">
@@ -27,7 +33,10 @@ export function AdminDashboardScreen() {
         </div>
         <div className="flex gap-4">
           <button 
-            onClick={() => setIsAnnouncementModalOpen(true)}
+            onClick={() => {
+              setEditingAnnouncement(null);
+              setIsAnnouncementModalOpen(true);
+            }}
             className="flex items-center gap-2 px-4 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition-all shadow-sm"
           >
             <Plus size={20} />
@@ -122,37 +131,49 @@ export function AdminDashboardScreen() {
           </div>
         </div>
 
-        {/* Alerts Section */}
-        <div className="bg-white/60 backdrop-blur-md p-6 rounded-3xl border border-white/80 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-800 mb-6">Últimas Alertas</h2>
+        {/* Announcements Section */}
+        <div className="bg-white/60 backdrop-blur-md p-6 rounded-3xl border border-white/80 shadow-sm max-h-[500px] overflow-y-auto">
+          <h2 className="text-lg font-bold text-slate-800 mb-6">Avisos Publicados</h2>
           <div className="space-y-4">
-            <div className="flex gap-4 p-4 rounded-2xl bg-red-50 border border-red-100">
-              <div className="h-8 w-8 rounded-full bg-red-100 flex items-center justify-center text-red-600 shrink-0">
-                <AlertTriangle size={16} />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-slate-800">Obstrucción de ruta - Wanchaq</p>
-                <p className="text-xs text-slate-600 mt-1">Conductor reporta bloqueo temporal en Av. de la Cultura.</p>
-                <span className="text-xs text-slate-400 mt-2 block">Hace 10 mins</span>
-              </div>
-            </div>
-            <div className="flex gap-4 p-4 rounded-2xl bg-orange-50 border border-orange-100">
-              <div className="h-8 w-8 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 shrink-0">
-                <AlertTriangle size={16} />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-slate-800">Retraso en ruta 04</p>
-                <p className="text-xs text-slate-600 mt-1">Presenta retraso estimado de 15 minutos por tráfico.</p>
-                <span className="text-xs text-slate-400 mt-2 block">Hace 25 mins</span>
-              </div>
-            </div>
+            {initialAnnouncements.length === 0 ? (
+              <p className="text-sm text-slate-500 text-center py-4">No hay avisos publicados.</p>
+            ) : (
+              initialAnnouncements.map((aviso) => (
+                <div key={aviso.id} className="flex gap-4 p-4 rounded-2xl bg-white border border-slate-100 hover:border-blue-100 transition-colors group">
+                  <div className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 ${
+                    aviso.priority === 'URGENT' ? 'bg-red-100 text-red-600' :
+                    aviso.priority === 'HIGH' ? 'bg-orange-100 text-orange-600' :
+                    'bg-blue-100 text-blue-600'
+                  }`}>
+                    <FileText size={16} />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex justify-between items-start">
+                      <p className="text-sm font-bold text-slate-800 line-clamp-1">{aviso.title}</p>
+                      <button 
+                        onClick={() => handleEditAnnouncement(aviso)}
+                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+                        title="Editar Aviso"
+                      >
+                        <Edit2 size={14} />
+                      </button>
+                    </div>
+                    <p className="text-xs text-slate-600 mt-1 line-clamp-2">{aviso.content}</p>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>
       
       <CreateAnnouncementModal 
         isOpen={isAnnouncementModalOpen} 
-        onClose={() => setIsAnnouncementModalOpen(false)} 
+        onClose={() => {
+          setIsAnnouncementModalOpen(false);
+          setEditingAnnouncement(null);
+        }}
+        editingAnnouncement={editingAnnouncement}
       />
     </div>
   )

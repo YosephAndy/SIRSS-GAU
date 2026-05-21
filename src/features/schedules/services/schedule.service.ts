@@ -44,3 +44,18 @@ export async function deleteSchedule(id: number) {
     where: { id },
   })
 }
+
+export async function updateSchedule(id: number, data: {
+  zoneId: number
+  day: Day
+  startTime: string
+  endTime: string
+}) {
+  return prisma.schedule.update({
+    where: { id },
+    data,
+    include: {
+      zone: true,
+    },
+  })
+}

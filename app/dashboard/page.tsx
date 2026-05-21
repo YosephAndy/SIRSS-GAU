@@ -14,7 +14,11 @@ export default async function DashboardPage() {
 
   const role = session.user?.role?.toUpperCase();
 
-  if (role === "ADMIN") return <AdminDashboardScreen />;
+  if (role === "ADMIN") {
+    const { getAnnouncements } = await import("@/features/announcements/services/announcement.service");
+    const announcements = await getAnnouncements();
+    return <AdminDashboardScreen initialAnnouncements={announcements} />;
+  }
   if (role === "DRIVER") return <DriverDashboardScreen />;
   
   return <CitizenDashboardScreen />;
