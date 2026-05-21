@@ -20,7 +20,6 @@ export async function createIncidentReport(payload: IncidentReportPayload) {
       title: `Reporte: ${payload.type}`,
       description: payload.description,
       type: typeMap[payload.type] ?? 'OTHER',
-      // location field stored in description as prefix; no lat/lng from public form
     },
   })
 }
