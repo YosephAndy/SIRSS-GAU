@@ -41,7 +41,8 @@ export function PublicIncidentReportForm() {
       return
     }
 
-    const formData = new FormData(event.currentTarget)
+    const form = event.currentTarget as HTMLFormElement
+    const formData = new FormData(form)
     const photo = formData.get('photo') as File | null
 
     if (photo?.size && photo.size > MAX_PHOTO_SIZE) {
@@ -52,11 +53,7 @@ export function PublicIncidentReportForm() {
     setIsSubmitting(true)
 
     try {
-<<<<<<< HEAD
-      const response = await fetch('/api/incident-reports', {
-=======
       const response = await fetch('/api/incidents', {
->>>>>>> origin/develop
         method: 'POST',
         body: formData,
       })
@@ -70,7 +67,7 @@ export function PublicIncidentReportForm() {
 
       setSuccess('Reporte enviado con éxito. Gracias por ayudar a mejorar la ciudad.')
       setPhotoName('')
-      event.currentTarget.reset()
+      form.reset()
     } catch (err) {
       console.error(err)
       setError('Ocurrió un error al enviar el reporte. Intenta de nuevo.')

@@ -4,14 +4,14 @@ import { createIncidentReport } from '@/features/incidents/services/incident.ser
 import type { ApiResponse } from '@/types/api-response'
 
 type IncidentResponse = ApiResponse<{
-  id: string
+  id: number
   type: string
   location: string
   description: string
   photoName?: string
   photoType?: string
-  createdAt: string
-  updatedAt: string
+  createdAt: string | null
+  updatedAt: string | null
 }>
 
 export async function POST(request: NextRequest): Promise<NextResponse<IncidentResponse>> {
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<IncidentR
       return NextResponse.json(
         {
           success: false,
-          error: 'Datos de formulario inválidos',
+          error: 'Datos de formulario invÃ¡lidos',
           statusCode: 400,
         },
         { status: 400 }
@@ -46,17 +46,37 @@ export async function POST(request: NextRequest): Promise<NextResponse<IncidentR
       success: true,
       data: {
         id: incident.id,
-        type: incident.type,
-        location: incident.location,
-        description: incident.description,
-        photoName: incident.photoName ?? undefined,
-        photoType: incident.photoType ?? undefined,
-        createdAt: incident.createdAt.toISOString(),
-        updatedAt: incident.updatedAt.toISOString(),
+        type: String(incident.type),
+        location: validation.data.location,
+        description: incident.description ?? '',
+        photoName: undefined,
+        photoType: undefined,
+        createdAt: incident.createdAt
+          ? incident.createdAt instanceof Date
+            ? incident.createdAt.toISOString()
+            : String(incident.createdAt)
+          : null,
+        updatedAt: incident.resolvedAt
+          ? incident.resolvedAt instanceof Date
+            ? incident.resolvedAt.toISOString()
+            : String(incident.resolvedAt)
+          : null,
       },
     })
   } catch (error) {
     console.error('Error en /api/incidents:', error)
+    if (process.env.NODE_ENV !== 'production') {
+      const message = (error as Error)?.message || String(error)
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Error interno al guardar el incidente: ${message}`,
+          statusCode: 500,
+        },
+        { status: 500 }
+      )
+    }
+
     return NextResponse.json(
       {
         success: false,

@@ -1,13 +1,20 @@
 import { withAuth } from 'next-auth/middleware'
 import { NextResponse } from 'next/server'
 
+type TokenWithRole = {
+  role?: string
+  user?: {
+    role?: string
+  }
+}
+
 export default withAuth(
   function middleware(req) {
-    const token = req.nextauth.token
+    const token = req.nextauth?.token as TokenWithRole | undefined
     const pathname = req.nextUrl.pathname
-    const userRole = (token?.role as string)?.toUpperCase()
+    const rawRole = token?.role || token?.user?.role
+    const userRole = rawRole?.toUpperCase()
 
-    // Enforce role checks for each actor-specific area
     if (pathname.startsWith('/admin') && userRole !== 'ADMIN') {
       return NextResponse.redirect(new URL('/login', req.url))
     }
