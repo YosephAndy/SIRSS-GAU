@@ -4,14 +4,11 @@ import { createIncidentReport } from '@/features/incidents/services/incident.ser
 import type { ApiResponse } from '@/types/api-response'
 
 type IncidentResponse = ApiResponse<{
-  id: string
+  id: number
+  title: string
   type: string
-  location: string
   description: string
-  photoName?: string
-  photoType?: string
   createdAt: string
-  updatedAt: string
 }>
 
 export async function POST(request: NextRequest): Promise<NextResponse<IncidentResponse>> {
@@ -46,13 +43,10 @@ export async function POST(request: NextRequest): Promise<NextResponse<IncidentR
       success: true,
       data: {
         id: incident.id,
+        title: incident.title,
         type: incident.type,
-        location: incident.location,
         description: incident.description,
-        photoName: incident.photoName ?? undefined,
-        photoType: incident.photoType ?? undefined,
         createdAt: incident.createdAt.toISOString(),
-        updatedAt: incident.updatedAt.toISOString(),
       },
     })
   } catch (error) {
