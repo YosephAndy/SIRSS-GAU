@@ -28,7 +28,7 @@ export default function MonitoringMap() {
     )
   }
 
-  const selectedZone = zones?.find(z => z.id === zoneId)
+  const selectedZone = zones?.find((z: ZoneRecord) => String(z.id) === zoneId)
 
   return (
     <div className="w-full max-w-[1200px] mx-auto px-4 py-8 flex flex-col gap-6">
@@ -52,7 +52,7 @@ export default function MonitoringMap() {
               className="w-full pl-12 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-[#7dd3fc] outline-none appearance-none"
             >
               <option value="">Todas las zonas</option>
-              {zones?.map(z => (
+              {zones?.map((z: ZoneRecord) => (
                 <option key={z.id} value={z.id}>{z.name}</option>
               ))}
             </select>
@@ -91,7 +91,7 @@ export default function MonitoringMap() {
               </div>
             </div>
           ) : (
-            <div className="mt-2 text-sm text-slate-600">Sin zona seleccionada. Puedes explorar buscando una calle o elegir una zona.</div>
+            <div className="mt-2 text-sm text-slate-600">Sin zona seleccionada. Puedes explorar buscando una calle o eligiendo una zona.</div>
           )}
         </div>
       </div>

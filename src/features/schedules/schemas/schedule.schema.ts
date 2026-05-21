@@ -2,13 +2,8 @@ import { z } from 'zod'
 import { Day } from '@/generated/prisma/enums'
 
 export const scheduleFormSchema = z.object({
-  zoneId: z.coerce.number({
-    required_error: 'La zona es obligatoria',
-    invalid_type_error: 'La zona seleccionada no es válida',
-  }).positive('La zona seleccionada no es válida'),
-  day: z.nativeEnum(Day, {
-    required_error: 'El día de la semana es obligatorio',
-  }),
+  zoneId: z.coerce.number({ error: 'La zona es obligatoria' }).positive('La zona seleccionada no es válida'),
+  day: z.nativeEnum(Day, { error: 'El día de la semana es obligatorio' }),
   startTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, {
     message: 'Formato de hora de inicio inválido (debe ser HH:MM)',
   }),
@@ -27,3 +22,4 @@ export const scheduleFormSchema = z.object({
 })
 
 export type ScheduleFormValues = z.infer<typeof scheduleFormSchema>
+

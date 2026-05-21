@@ -50,7 +50,7 @@ export async function createScheduleAction(data: z.infer<typeof scheduleFormSche
       return {
         success: false,
         message: 'Datos de formulario inválidos.',
-        fieldErrors: error.errors,
+        fieldErrors: error.issues,
       }
     }
     return {
