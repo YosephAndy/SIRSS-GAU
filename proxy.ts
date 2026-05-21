@@ -3,17 +3,17 @@ import type { NextRequest } from 'next/server'
 import { getToken } from 'next-auth/jwt'
 
 /**
- * Middleware to protect dashboard routes.
+ * Proxy (formerly middleware) to protect dashboard routes.
  * - Redirects unauthenticated users to `/login` with a callbackUrl.
  * - Prevents users with role `CITIZEN` from accessing `/dashboard` subroutes.
  */
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
 
   // Only run on /dashboard and its subpaths
   if (!pathname.startsWith('/dashboard')) return NextResponse.next()
 
-  // Try to get next-auth token (works in edge middleware)
+  // Try to get next-auth token (works in edge proxy)
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
 
   // If no session/token, redirect to login with callbackUrl
@@ -23,13 +23,11 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(loginUrl)
   }
 
-  // token may contain role directly (depending on your JWT callback)
-  const role = (token as any).role || (token as any).user?.role
+  const role = (token as Record<string, unknown>).role as string | undefined
 
   // Block citizens from accessing dashboard admin areas
   if (role === 'CITIZEN') {
-    const redirectUrl = new URL('/', req.url)
-    return NextResponse.redirect(redirectUrl)
+    return NextResponse.redirect(new URL('/', req.url))
   }
 
   return NextResponse.next()
