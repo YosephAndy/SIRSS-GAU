@@ -1,6 +1,7 @@
 export type ZoneRecord = {
-  id: string
+  id: number
   name: string
+  geometry?: unknown
   description?: string
   color?: string
 }
