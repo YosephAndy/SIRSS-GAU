@@ -56,8 +56,8 @@ export function AdminSchedulesClient({ initialSchedules, zones }: AdminSchedules
     handleSubmit,
     formState: { errors, isSubmitting },
     reset,
-  } = useForm<ScheduleFormValues>({
-    resolver: zodResolver(scheduleFormSchema),
+  } = useForm<ScheduleFormValues, unknown, ScheduleFormValues>({
+    resolver: zodResolver(scheduleFormSchema) as any,
     defaultValues: {
       startTime: '06:00',
       endTime: '08:00',

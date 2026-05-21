@@ -38,7 +38,7 @@ export async function createAnnouncementAction(data: z.infer<typeof announcement
   } catch (error) {
     console.error('[CREATE_ANNOUNCEMENT_ACTION]', error);
     if (error instanceof z.ZodError) {
-      return { success: false, message: 'Datos de formulario invÃ¡lidos', fieldErrors: error.issues };
+      return { success: false, message: 'Datos de formulario inválidos', fieldErrors: error.issues };
     }
     return { success: false, message: 'Error interno del servidor al publicar el aviso' };
   }

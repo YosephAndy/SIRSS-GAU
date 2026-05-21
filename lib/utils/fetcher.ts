@@ -7,5 +7,4 @@ export async function fetcher<T = any>(url: string, init?: RequestInit): Promise
   return res.json()
 }
 
-// default export for compatibility
 export default fetcher
