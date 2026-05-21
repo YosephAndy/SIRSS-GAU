@@ -1,22 +1,24 @@
-import { IncidentType, type PrismaClient } from '@/app/generated/prisma/client'
-import type { IncidentReportPayload } from '@/features/incidents/types/incident.types'
 import { prisma } from '@/lib/prisma'
+import type { IncidentReportPayload } from '@/features/incidents/types/incident.types'
 
+/**
+ * Crea un reporte de incidencia ciudadana.
+ * Mapea el formulario público (sin autenticación) al modelo Incident del sistema.
+ * El tipo de incidencia del formulario se mapea a IncidentType del schema.
+ */
 export async function createIncidentReport(
   payload: IncidentReportPayload,
-  client: PrismaClient | typeof prisma = prisma,
+  client: typeof prisma = prisma,
 ) {
-  const typeMap: Record<string, typeof IncidentType[keyof typeof IncidentType]> = {
-    'Camión no pasó': IncidentType.MISSED_COLLECTION,
-    'Basura acumulada': IncidentType.SPILL,
-    'Contenedor lleno': IncidentType.SPILL,
-    'Punto crítico': IncidentType.BLOCKED_ROAD,
+  const typeMap: Record<string, 'MISSED_COLLECTION' | 'SPILL' | 'BLOCKED_ROAD' | 'VEHICLE_BREAKDOWN' | 'OTHER'> = {
+    'Camión no pasó': 'MISSED_COLLECTION',
+    'Basura acumulada': 'SPILL',
+    'Contenedor lleno': 'SPILL',
+    'Punto crítico': 'BLOCKED_ROAD',
   }
 
-  const mappedType = typeMap[payload.type] ?? IncidentType.OTHER
+  const mappedType = typeMap[payload.type] ?? 'OTHER'
   const fullDescription = `Ubicación: ${payload.location}\n\n${payload.description}`
-
-  // Generar código de seguimiento único (ej: INC-ABC1234)
   const trackingCode = `INC-${Math.random().toString(36).substring(2, 9).toUpperCase()}`
 
   return client.incident.create({

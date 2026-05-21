@@ -9,8 +9,8 @@ import { IncidentStatus } from '@/app/generated/prisma/client'
 
 type IncidentData = {
   id: number
+  title: string
   type: string
-  location: string
   description: string
   trackingCode?: string | null
   createdAt: string | null
@@ -157,8 +157,8 @@ export async function POST(request: NextRequest): Promise<NextResponse<IncidentR
       success: true,
       data: {
         id: incident.id,
+        title: incident.title ?? validation.data.type,
         type: String(incident.type),
-        location: validation.data.location,
         description: incident.description ?? '',
         trackingCode: incident.trackingCode,
         createdAt: incident.createdAt instanceof Date ? incident.createdAt.toISOString() : null,
