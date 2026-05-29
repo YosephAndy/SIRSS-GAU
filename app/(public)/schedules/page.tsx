@@ -1,26 +1,20 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Clock, Calendar, MapPin, Search, X } from 'lucide-react'
+import { Clock, Calendar, Search, X } from 'lucide-react'
 
-type Zone = { id: number; name: string }
-type Schedule = {
+type Dataset = {
   id: number
-  zoneId: number
-  zone: Zone
-  day: string
-  startTime: string
-  endTime: string
-}
-
-const DAY_LABELS: Record<string, string> = {
-  LUNES: 'Lunes',
-  MARTES: 'Martes',
-  MIERCOLES: 'Miércoles',
-  JUEVES: 'Jueves',
-  VIERNES: 'Viernes',
-  SABADO: 'Sábado',
-  DOMINGO: 'Domingo',
+  zona: string
+  turno: string
+  dias: string
+  orden: number
+  punto_salida: string
+  punto_llegada: string
+  hora_salida: string
+  hora_llegada: string
+  campaneo: number
+  observaciones: string | null
 }
 
 const DAY_ORDER = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO']
@@ -35,7 +29,7 @@ const ZONE_COLORS = [
 ]
 
 export default function SchedulesPage() {
-  const [schedules, setSchedules] = useState<Schedule[]>([])
+  const [schedules, setSchedules] = useState<Dataset[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +44,7 @@ export default function SchedulesPage() {
     try {
       let url = '/api/schedules'
       if (query && query.trim().length > 0) {
-        url += `?zone=${encodeURIComponent(query.trim())}`
+        url += `?search=${encodeURIComponent(query.trim())}`
       }
       const response = await fetch(url)
       if (!response.ok) throw new Error('Error al cargar los horarios')
@@ -79,21 +73,16 @@ export default function SchedulesPage() {
     }
   }
 
-  const schedulesByZone = schedules.reduce<Record<string, Schedule[]>>((acc, s) => {
-    const zoneName = s.zone.name
+  const schedulesByZone = schedules.reduce<Record<string, Dataset[]>>((acc, s) => {
+    const zoneName = s.zona || 'Sin Zona'
     if (!acc[zoneName]) acc[zoneName] = []
     acc[zoneName].push(s)
     return acc
   }, {})
 
-  Object.values(schedulesByZone).forEach((zoneSchedules) => {
-    zoneSchedules.sort((a, b) => DAY_ORDER.indexOf(a.day) - DAY_ORDER.indexOf(b.day))
-  })
-
   const today = new Date()
   const todayDayIndex = today.getDay()
   const todayDayMap = [6, 0, 1, 2, 3, 4, 5]
-  const todayDayKey = DAY_ORDER[todayDayMap[todayDayIndex]]
 
   const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
   const currentMonth = monthNames[today.getMonth()]
@@ -103,20 +92,24 @@ export default function SchedulesPage() {
   const firstDayOfMonth = new Date(currentYear, today.getMonth(), 1).getDay()
   const todayDate = today.getDate()
 
-  const collectionDayIndices = new Set(
-    schedules.map((s) => DAY_ORDER.indexOf(s.day))
-  )
+  const collectionDayIndices = new Set<number>()
+  schedules.forEach(s => {
+    const splitDays = s.dias.split(',').map(d => d.trim().toUpperCase())
+    splitDays.forEach(d => {
+      const idx = DAY_ORDER.indexOf(d)
+      if (idx !== -1) collectionDayIndices.add(idx)
+    })
+  })
 
   return (
     <div className="py-16 px-4 bg-[#f8fafc] min-h-screen">
       <div className="w-full max-w-[1600px] xl:px-12 mx-auto">
-
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-10 flex items-center gap-3">
           <Search size={18} className="text-slate-400 shrink-0" />
           <input
             id="schedule-search-input"
             type="text"
-            placeholder="Buscar por nombre de zona o calle..."
+            placeholder="Buscar por zona, calle o punto..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -135,103 +128,103 @@ export default function SchedulesPage() {
             Buscar
           </button>
         </div>
-      </div>
 
-      <div className="max-w-[1600px] mx-auto px-4 xl:px-12 mt-8 relative z-20">
-        <div className="grid lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-8 flex flex-col gap-6">
-            <div className="grid sm:grid-cols-2 gap-4">
-              {loading ? (
-                <div className="grid sm:grid-cols-2 gap-4 col-span-full">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm animate-pulse">
-                      <div className="w-12 h-1 bg-slate-200 rounded-full mb-4"></div>
-                      <div className="h-5 bg-slate-200 rounded w-2/3 mb-3"></div>
-                      <div className="h-4 bg-slate-100 rounded w-1/2 mb-2"></div>
-                      <div className="h-4 bg-slate-100 rounded w-1/3"></div>
-                    </div>
-                  ))}
-                </div>
-              ) : error ? (
-                <div className="bg-red-50 text-red-700 p-4 rounded-2xl border border-red-100 text-sm font-medium col-span-full">
-                  {error}
-                </div>
-              ) : Object.keys(schedulesByZone).length === 0 ? (
-                <div className="text-center py-16 text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200 col-span-full">
-                  <Calendar size={40} className="mx-auto mb-3 opacity-40" />
-                  <p className="font-medium">No se encontraron horarios</p>
-                  {searchQuery && (
-                    <p className="text-sm mt-1">
-                      Intenta con otro término de búsqueda
-                    </p>
-                  )}
-                </div>
-              ) : (
-                Object.entries(schedulesByZone).map(([zoneName, zoneSchedules], i) => (
+        <div className="grid lg:grid-cols-2 gap-12">
+          <div className="flex flex-col gap-6">
+            <h3 className="text-2xl font-bold text-slate-800 flex items-center gap-3">
+              <Clock className="text-[#3b82f6]" size={28} />
+              Horarios por Zona
+            </h3>
+
+            {loading ? (
+              <div className="grid sm:grid-cols-2 gap-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm animate-pulse">
+                    <div className="w-12 h-1 bg-slate-200 rounded-full mb-4"></div>
+                    <div className="h-5 bg-slate-200 rounded w-2/3 mb-3"></div>
+                    <div className="h-4 bg-slate-100 rounded w-1/2 mb-2"></div>
+                    <div className="h-4 bg-slate-100 rounded w-1/3"></div>
+                  </div>
+                ))}
+              </div>
+            ) : error ? (
+              <div className="bg-red-50 text-red-700 p-4 rounded-2xl border border-red-100 text-sm font-medium">
+                {error}
+              </div>
+            ) : Object.keys(schedulesByZone).length === 0 ? (
+              <div className="text-center py-16 text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200">
+                <Calendar size={40} className="mx-auto mb-3 opacity-40" />
+                <p className="font-medium">No se encontraron registros</p>
+                {searchQuery && (
+                  <p className="text-sm mt-1">Intenta con otro término de búsqueda</p>
+                )}
+              </div>
+            ) : (
+              <div className="grid sm:grid-cols-1 gap-4">
+                {Object.entries(schedulesByZone).map(([zoneName, zoneSchedules], i) => (
                   <div key={zoneName} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
                     <div className={`w-12 h-1 bg-gradient-to-r ${ZONE_COLORS[i % ZONE_COLORS.length]} rounded-full mb-4`}></div>
-                    <h4 className="font-bold text-slate-800 mb-3">{zoneName}</h4>
-                    {zoneSchedules.map((schedule) => (
-                      <div key={schedule.id} className="mb-2 last:mb-0">
-                        <div className="flex items-center gap-2 text-slate-500 text-sm mb-0.5">
-                          <Calendar size={14} />
-                          <span className="font-medium text-slate-600">{DAY_LABELS[schedule.day] ?? schedule.day}</span>
+                    <h4 className="font-bold text-slate-800 mb-3">
+                      {zoneName} <span className="text-sm font-normal text-slate-500">({zoneSchedules.length} puntos)</span>
+                    </h4>
+                    <div className="max-h-64 overflow-y-auto pr-2 text-sm text-slate-600 space-y-2">
+                      {zoneSchedules.map((schedule) => (
+                        <div key={schedule.id} className="p-2 bg-slate-50 rounded-lg">
+                          <div className="font-medium text-slate-700 mb-1">{schedule.dias} ({schedule.turno})</div>
+                          <div className="text-xs flex justify-between">
+                            <span>{schedule.punto_salida} ➔ {schedule.punto_llegada}</span>
+                            <span className="font-mono text-slate-500">{schedule.hora_salida} - {schedule.hora_llegada}</span>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 text-slate-500 text-sm ml-[22px]">
-                          <Clock size={13} />
-                          {schedule.startTime} – {schedule.endTime}
-                        </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                ))
-              )}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="lg:col-span-4 lg:sticky lg:top-8">
-            <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm flex flex-col gap-6">
-              <div className="flex justify-between items-center">
-                <h3 className="text-xl font-bold text-slate-800">Calendario de Recolección</h3>
-                <span className="text-sm font-medium text-[#2563eb]">{currentMonth} {currentYear}</span>
+          <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm flex flex-col gap-6 h-fit">
+            <div className="flex justify-between items-center">
+              <h3 className="text-xl font-bold text-slate-800">Calendario de Recolección</h3>
+              <span className="text-sm font-medium text-[#2563eb]">{currentMonth} {currentYear}</span>
+            </div>
+            <div className="grid grid-cols-7 gap-2 text-center text-xs font-bold text-slate-400">
+              {['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((d, i) => <div key={i}>{d}</div>)}
+
+              {Array.from({ length: firstDayOfMonth }, (_, i) => (
+                <div key={`empty-${i}`}></div>
+              ))}
+
+              {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => {
+                const dateObj = new Date(currentYear, today.getMonth(), d)
+                const dayOfWeek = dateObj.getDay()
+                const dayIndex = todayDayMap[dayOfWeek]
+                const isCollectionDay = collectionDayIndices.has(dayIndex)
+                const isToday = d === todayDate
+
+                return (
+                  <div
+                    key={d}
+                    className={`p-2 rounded-lg text-sm transition-colors ${
+                      isToday
+                        ? 'bg-[#3b82f6] text-white font-bold'
+                        : isCollectionDay
+                          ? 'bg-[#bbf7d0] text-emerald-800 font-medium'
+                          : 'text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {d}
+                  </div>
+                )
+              })}
+            </div>
+            <div className="flex gap-4 text-xs font-medium text-slate-500 justify-center">
+              <div className="flex items-center gap-1">
+                <div className="w-3 h-3 bg-[#3b82f6] rounded-full"></div> Hoy
               </div>
-              <div className="grid grid-cols-7 gap-2 text-center text-xs font-bold text-slate-400">
-                {['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((d, i) => <div key={i}>{d}</div>)}
-
-                {Array.from({ length: firstDayOfMonth }, (_, i) => (
-                  <div key={`empty-${i}`}></div>
-                ))}
-
-                {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => {
-                  const dateObj = new Date(currentYear, today.getMonth(), d)
-                  const dayOfWeek = dateObj.getDay()
-                  const dayIndex = todayDayMap[dayOfWeek]
-                  const isCollectionDay = collectionDayIndices.has(dayIndex)
-                  const isToday = d === todayDate
-
-                  return (
-                    <div
-                      key={d}
-                      className={`p-2 rounded-lg text-sm transition-colors ${
-                        isToday
-                          ? 'bg-[#3b82f6] text-white font-bold'
-                          : isCollectionDay
-                            ? 'bg-[#bbf7d0] text-emerald-800 font-medium'
-                            : 'text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      {d}
-                    </div>
-                  )
-                })}
-              </div>
-              <div className="flex gap-4 text-xs font-medium text-slate-500 justify-center">
-                <div className="flex items-center gap-1">
-                  <div className="w-3 h-3 bg-[#3b82f6] rounded-full"></div> Hoy
-                </div>
-                <div className="flex items-center gap-1">
-                  <div className="w-3 h-3 bg-[#bbf7d0] rounded-full"></div> Recolección
-                </div>
+              <div className="flex items-center gap-1">
+                <div className="w-3 h-3 bg-[#bbf7d0] rounded-full"></div> Recolección
               </div>
             </div>
           </div>

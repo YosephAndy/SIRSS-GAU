@@ -13,22 +13,27 @@ RUN npx prisma generate
 RUN npm run build
 
 # Production stage
-FROM node:22-alpine
+FROM node:22-alpine AS runner
 
 WORKDIR /app
 
-# Instalar solo dependencias de producción
-COPY package*.json ./
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN npm ci --only=production
+# Install prisma to run migrations
+RUN npm install prisma
 
-# Copiar build del stage anterior
-COPY --from=builder /app/.next ./.next
+# Copiar configuración y carpetas necesarias
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/app/generated ./app/generated
 
-# Ejecutar migraciones y start
+# Next.js standalone build
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+
+COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
+
 EXPOSE 3000
 
-CMD ["sh", "-c", "npx prisma migrate deploy && npm start"]
+CMD ["sh", "-c", "DATABASE_URL=$DATABASE_URL npx prisma migrate deploy --schema=prisma/schema.prisma && node server.js"]

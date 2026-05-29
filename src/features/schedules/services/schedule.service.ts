@@ -1,61 +1,59 @@
 import { prisma } from '@/lib/prisma'
-import { Day } from '@/generated/prisma/enums'
 
 export async function getAllSchedules() {
-  return prisma.schedule.findMany({
-    include: {
-      zone: true,
-    },
+  return prisma.dataset.findMany({
     orderBy: [
-      { day: 'asc' },
-      { startTime: 'asc' },
+      { id: 'asc' },
     ],
   })
 }
 
-export async function getSchedulesByZoneId(zoneId: number) {
-  return prisma.schedule.findMany({
-    where: { zoneId },
-    include: {
-      zone: true,
-    },
+export async function getSchedulesByZone(zona: string) {
+  return prisma.dataset.findMany({
+    where: { zona },
     orderBy: {
-      startTime: 'asc',
+      id: 'asc',
     },
   })
 }
 
 export async function createSchedule(data: {
-  zoneId: number
-  day: Day
-  startTime: string
-  endTime: string
+  zona: string
+  turno: string
+  dias: string
+  orden: number
+  punto_salida: string
+  punto_llegada: string
+  hora_salida: string
+  hora_llegada: string
+  campaneo: number
+  observaciones?: string | null
 }) {
-  return prisma.schedule.create({
+  return prisma.dataset.create({
     data,
-    include: {
-      zone: true,
-    },
   })
 }
 
 export async function deleteSchedule(id: number) {
-  return prisma.schedule.delete({
+  return prisma.dataset.delete({
     where: { id },
   })
 }
 
 export async function updateSchedule(id: number, data: {
-  zoneId: number
-  day: Day
-  startTime: string
-  endTime: string
+  zona?: string
+  turno?: string
+  dias?: string
+  orden?: number
+  punto_salida?: string
+  punto_llegada?: string
+  hora_salida?: string
+  hora_llegada?: string
+  campaneo?: number
+  observaciones?: string | null
 }) {
-  return prisma.schedule.update({
+  return prisma.dataset.update({
     where: { id },
     data,
-    include: {
-      zone: true,
-    },
   })
 }

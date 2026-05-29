@@ -34,8 +34,6 @@ model User {
   // Relaciones específicas
   driverProfile  DriverProfile? // si es DRIVER
   citizenProfile CitizenProfile? // si es CITIZEN
-  assignedRoutes AssignedRoute[] @relation("DriverRoutes")
-  
   // Corrección: Relación para incidentes reportados por el chofer
   incidentsReported Incident[] @relation("DriverIncidents")
   
@@ -112,6 +110,21 @@ model Schedule {
   @@unique([zoneId, day, shift])
 }
 
+// Nuevo modelo plano (Dataset)
+model Dataset {
+  id             Int     @id @default(autoincrement())
+  zona           String
+  turno          String
+  dias           String
+  orden          Int
+  punto_salida   String
+  punto_llegada  String
+  hora_salida    String
+  hora_llegada   String
+  campaneo       Int
+  observaciones  String?
+}
+
 // Rutas de recolección (planificadas)
 model Route {
   id          Int             @id @default(autoincrement())
@@ -168,8 +181,7 @@ model Incident {
   status      IncidentStatus  @default(PENDING)
   lat         Float? // ubicación
   lng         Float?
-  zoneId      Int?
-  zone        Zone?           @relation(fields: [zoneId], references: [id])
+  zona        String? // Nombre de la zona
   citizenId   String? // si lo reporta un ciudadano logueado
   citizen     CitizenProfile? @relation(fields: [citizenId], references: [userId])
 
@@ -243,8 +255,7 @@ model Alert {
   id      Int      @id @default(autoincrement())
   title   String
   message String
-  zoneId  Int? // si es específica de zona
-  zone    Zone?    @relation(fields: [zoneId], references: [id])
+  zona    String? // si es específica de zona
   sentAt  DateTime @default(now())
 }
 
