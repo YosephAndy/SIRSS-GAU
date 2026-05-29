@@ -34,8 +34,6 @@ model User {
   // Relaciones específicas
   driverProfile  DriverProfile? // si es DRIVER
   citizenProfile CitizenProfile? // si es CITIZEN
-  assignedRoutes AssignedRoute[] @relation("DriverRoutes")
-  
   // Corrección: Relación para incidentes reportados por el chofer
   incidentsReported Incident[] @relation("DriverIncidents")
   
@@ -82,72 +80,19 @@ model CitizenProfile {
   incidents Incident[]
 }
 
-// Zonas (distritos, barrios)
-model Zone {
-  id        Int        @id @default(autoincrement())
-  name      String     @unique
-  geometry  Json? // GeoJSON para mapas (opcional)
-  schedules Schedule[]
-  routes    Route[]
-  incidents Incident[]
-  alerts    Alert[]
-}
-
-// Horarios base por zona
-model Schedule {
-  id        Int      @id @default(autoincrement())
-  zoneId    Int
-  zone      Zone     @relation(fields: [zoneId], references: [id])
-  day       Day
-  startTime String // HH:MM
-  endTime   String
-  createdAt DateTime @default(now())
-
-  @@unique([zoneId, day])
-}
-
-// Rutas de recolección (planificadas)
-model Route {
-  id          Int             @id @default(autoincrement())
-  name        String // ej: "Ruta Norte 1"
-  zoneId      Int
-  zone        Zone            @relation(fields: [zoneId], references: [id])
-  description String?
-  isActive    Boolean         @default(true)
-  assignments AssignedRoute[]
-  waypoints   Waypoint[] // puntos de la ruta
-}
-
-// Puntos de la ruta (orden secuencial)
-model Waypoint {
-  id      Int     @id @default(autoincrement())
-  routeId Int
-  route   Route   @relation(fields: [routeId], references: [id])
-  order   Int
-  lat     Float
-  lng     Float
-  address String?
-}
-
-// Asignación de ruta a un chofer en una fecha
-model AssignedRoute {
-  id              Int            @id @default(autoincrement())
-  routeId         Int
-  route           Route          @relation(fields: [routeId], references: [id])
-  driverId        String
-  driver          User           @relation("DriverRoutes", fields: [driverId], references: [id])
-  assignedAt      DateTime       @default(now())
-  date            DateTime       @map("date") // día específico
-  status          RouteStatus    @default(PENDING)
-
-  @@unique([routeId, date]) // una ruta por día
-}
-
-enum RouteStatus {
-  PENDING
-  IN_PROGRESS
-  COMPLETED
-  CANCELLED
+// Nuevo modelo plano (Dataset)
+model Dataset {
+  id             Int     @id @default(autoincrement())
+  zona           String
+  turno          String
+  dias           String
+  orden          Int
+  punto_salida   String
+  punto_llegada  String
+  hora_salida    String
+  hora_llegada   String
+  campaneo       Int
+  observaciones  String?
 }
 
 // Incidencias reportadas (ciudadano o sistema)
@@ -159,8 +104,7 @@ model Incident {
   status      IncidentStatus  @default(PENDING)
   lat         Float? // ubicación
   lng         Float?
-  zoneId      Int?
-  zone        Zone?           @relation(fields: [zoneId], references: [id])
+  zona        String? // Nombre de la zona
   citizenId   String? // si lo reporta un ciudadano logueado
   citizen     CitizenProfile? @relation(fields: [citizenId], references: [userId])
 
@@ -222,8 +166,7 @@ model Alert {
   id      Int      @id @default(autoincrement())
   title   String
   message String
-  zoneId  Int? // si es específica de zona
-  zone    Zone?    @relation(fields: [zoneId], references: [id])
+  zona    String? // si es específica de zona
   sentAt  DateTime @default(now())
 }
 

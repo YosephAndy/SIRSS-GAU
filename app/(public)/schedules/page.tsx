@@ -1,26 +1,20 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Clock, Calendar, MapPin, Search, X } from 'lucide-react'
+import { Clock, Calendar, Search, X } from 'lucide-react'
 
-type Zone = { id: number; name: string }
-type Schedule = {
+type Dataset = {
   id: number
-  zoneId: number
-  zone: Zone
-  day: string
-  startTime: string
-  endTime: string
-}
-
-const DAY_LABELS: Record<string, string> = {
-  LUNES: 'Lunes',
-  MARTES: 'Martes',
-  MIERCOLES: 'Miércoles',
-  JUEVES: 'Jueves',
-  VIERNES: 'Viernes',
-  SABADO: 'Sábado',
-  DOMINGO: 'Domingo',
+  zona: string
+  turno: string
+  dias: string
+  orden: number
+  punto_salida: string
+  punto_llegada: string
+  hora_salida: string
+  hora_llegada: string
+  campaneo: number
+  observaciones: string | null
 }
 
 const DAY_ORDER = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO']
@@ -35,7 +29,7 @@ const ZONE_COLORS = [
 ]
 
 export default function SchedulesPage() {
-  const [schedules, setSchedules] = useState<Schedule[]>([])
+  const [schedules, setSchedules] = useState<Dataset[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +44,7 @@ export default function SchedulesPage() {
     try {
       let url = '/api/schedules'
       if (query && query.trim().length > 0) {
-        url += `?zone=${encodeURIComponent(query.trim())}`
+        url += `?search=${encodeURIComponent(query.trim())}`
       }
       const response = await fetch(url)
       if (!response.ok) throw new Error('Error al cargar los horarios')
@@ -80,23 +74,17 @@ export default function SchedulesPage() {
   }
 
   // Group schedules by zone
-  const schedulesByZone = schedules.reduce<Record<string, Schedule[]>>((acc, s) => {
-    const zoneName = s.zone.name
+  const schedulesByZone = schedules.reduce<Record<string, Dataset[]>>((acc, s) => {
+    const zoneName = s.zona || 'Sin Zona'
     if (!acc[zoneName]) acc[zoneName] = []
     acc[zoneName].push(s)
     return acc
   }, {})
 
-  // Sort each zone's schedules by day order
-  Object.values(schedulesByZone).forEach((zoneSchedules) => {
-    zoneSchedules.sort((a, b) => DAY_ORDER.indexOf(a.day) - DAY_ORDER.indexOf(b.day))
-  })
-
   // Get current day name in Spanish
   const today = new Date()
   const todayDayIndex = today.getDay()
   const todayDayMap = [6, 0, 1, 2, 3, 4, 5] // JS Sunday=0 → DOMINGO=6
-  const todayDayKey = DAY_ORDER[todayDayMap[todayDayIndex]]
 
   // Get current month and year
   const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
@@ -109,9 +97,14 @@ export default function SchedulesPage() {
   const todayDate = today.getDate()
 
   // Determine which days have collection (from schedules)
-  const collectionDayIndices = new Set(
-    schedules.map((s) => DAY_ORDER.indexOf(s.day))
-  )
+  const collectionDayIndices = new Set<number>()
+  schedules.forEach(s => {
+    const splitDays = s.dias.split(',').map(d => d.trim().toUpperCase())
+    splitDays.forEach(d => {
+      const idx = DAY_ORDER.indexOf(d)
+      if (idx !== -1) collectionDayIndices.add(idx)
+    })
+  })
 
   return (
     <div className="py-16 px-4 bg-[#f8fafc] min-h-screen">
@@ -123,7 +116,7 @@ export default function SchedulesPage() {
           <input
             id="schedule-search-input"
             type="text"
-            placeholder="Buscar por nombre de zona o calle..."
+            placeholder="Buscar por zona, calle o punto..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -169,7 +162,7 @@ export default function SchedulesPage() {
             ) : Object.keys(schedulesByZone).length === 0 ? (
               <div className="text-center py-16 text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200">
                 <Calendar size={40} className="mx-auto mb-3 opacity-40" />
-                <p className="font-medium">No se encontraron horarios</p>
+                <p className="font-medium">No se encontraron registros</p>
                 {searchQuery && (
                   <p className="text-sm mt-1">
                     Intenta con otro término de búsqueda
@@ -177,23 +170,22 @@ export default function SchedulesPage() {
                 )}
               </div>
             ) : (
-              <div className="grid sm:grid-cols-2 gap-4">
+              <div className="grid sm:grid-cols-1 gap-4">
                 {Object.entries(schedulesByZone).map(([zoneName, zoneSchedules], i) => (
                   <div key={zoneName} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
                     <div className={`w-12 h-1 bg-gradient-to-r ${ZONE_COLORS[i % ZONE_COLORS.length]} rounded-full mb-4`}></div>
-                    <h4 className="font-bold text-slate-800 mb-3">{zoneName}</h4>
-                    {zoneSchedules.map((schedule) => (
-                      <div key={schedule.id} className="mb-2 last:mb-0">
-                        <div className="flex items-center gap-2 text-slate-500 text-sm mb-0.5">
-                          <Calendar size={14} />
-                          <span className="font-medium text-slate-600">{DAY_LABELS[schedule.day] ?? schedule.day}</span>
+                    <h4 className="font-bold text-slate-800 mb-3">{zoneName} <span className="text-sm font-normal text-slate-500">({zoneSchedules.length} puntos)</span></h4>
+                    <div className="max-h-64 overflow-y-auto pr-2 text-sm text-slate-600 space-y-2">
+                      {zoneSchedules.map((schedule) => (
+                        <div key={schedule.id} className="p-2 bg-slate-50 rounded-lg">
+                          <div className="font-medium text-slate-700 mb-1">{schedule.dias} ({schedule.turno})</div>
+                          <div className="text-xs flex justify-between">
+                            <span>{schedule.punto_salida} ➔ {schedule.punto_llegada}</span>
+                            <span className="font-mono text-slate-500">{schedule.hora_salida} - {schedule.hora_llegada}</span>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 text-slate-500 text-sm ml-[22px]">
-                          <Clock size={13} />
-                          {schedule.startTime} – {schedule.endTime}
-                        </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -201,7 +193,7 @@ export default function SchedulesPage() {
           </div>
 
           {/* Calendario Dinámico */}
-          <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm flex flex-col gap-6">
+          <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm flex flex-col gap-6 h-fit">
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-bold text-slate-800">Calendario de Recolección</h3>
               <span className="text-sm font-medium text-[#2563eb]">{currentMonth} {currentYear}</span>

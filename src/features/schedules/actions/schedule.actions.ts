@@ -5,7 +5,6 @@ import { z } from 'zod'
 import { getSession, isAdmin } from '@/lib/auth'
 import { createSchedule, deleteSchedule, updateSchedule } from '../services/schedule.service'
 import { scheduleFormSchema } from '../schemas/schedule.schema'
-import { prisma } from '@/lib/prisma'
 
 export async function createScheduleAction(data: z.infer<typeof scheduleFormSchema>) {
   try {
@@ -17,23 +16,6 @@ export async function createScheduleAction(data: z.infer<typeof scheduleFormSche
     // Validate request data
     const validatedData = scheduleFormSchema.parse(data)
 
-    // Check if a schedule for the same zone and day already exists
-    const existingSchedule = await prisma.schedule.findUnique({
-      where: {
-        zoneId_day: {
-          zoneId: validatedData.zoneId,
-          day: validatedData.day,
-        },
-      },
-    })
-
-    if (existingSchedule) {
-      return {
-        success: false,
-        message: 'Ya existe un horario de recolección para esta zona el día seleccionado.',
-      }
-    }
-
     const schedule = await createSchedule(validatedData)
 
     revalidatePath('/admin/schedules')
@@ -41,7 +23,7 @@ export async function createScheduleAction(data: z.infer<typeof scheduleFormSche
 
     return {
       success: true,
-      message: 'Horario registrado exitosamente.',
+      message: 'Registro añadido exitosamente al dataset.',
       data: schedule,
     }
   } catch (error) {
@@ -55,7 +37,7 @@ export async function createScheduleAction(data: z.infer<typeof scheduleFormSche
     }
     return {
       success: false,
-      message: 'Ocurrió un error inesperado al registrar el horario.',
+      message: 'Ocurrió un error inesperado al registrar los datos.',
     }
   }
 }
@@ -78,13 +60,13 @@ export async function deleteScheduleAction(id: number) {
 
     return {
       success: true,
-      message: 'Horario eliminado correctamente.',
+      message: 'Registro eliminado correctamente.',
     }
   } catch (error) {
     console.error('[DELETE_SCHEDULE_ACTION_ERROR]:', error)
     return {
       success: false,
-      message: 'Ocurrió un error inesperado al eliminar el horario.',
+      message: 'Ocurrió un error inesperado al eliminar el registro.',
     }
   }
 }
@@ -102,22 +84,6 @@ export async function updateScheduleAction(id: number, data: z.infer<typeof sche
 
     const validatedData = scheduleFormSchema.parse(data)
 
-    const existingSchedule = await prisma.schedule.findUnique({
-      where: {
-        zoneId_day: {
-          zoneId: validatedData.zoneId,
-          day: validatedData.day,
-        },
-      },
-    })
-
-    if (existingSchedule && existingSchedule.id !== id) {
-      return {
-        success: false,
-        message: 'Ya existe un horario de recolección para esta zona el día seleccionado.',
-      }
-    }
-
     const schedule = await updateSchedule(id, validatedData)
 
     revalidatePath('/admin/schedules')
@@ -125,7 +91,7 @@ export async function updateScheduleAction(id: number, data: z.infer<typeof sche
 
     return {
       success: true,
-      message: 'Horario actualizado exitosamente.',
+      message: 'Registro actualizado exitosamente.',
       data: schedule,
     }
   } catch (error) {
@@ -139,7 +105,7 @@ export async function updateScheduleAction(id: number, data: z.infer<typeof sche
     }
     return {
       success: false,
-      message: 'Ocurrió un error inesperado al actualizar el horario.',
+      message: 'Ocurrió un error inesperado al actualizar el registro.',
     }
   }
 }

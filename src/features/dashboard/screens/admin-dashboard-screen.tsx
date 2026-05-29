@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react'
 import { signOut } from 'next-auth/react'
-import { Leaf, Truck, Trash2, CheckCircle, AlertTriangle, MapPin, Settings, LogOut, FileText, Plus, Edit2 } from 'lucide-react'
+import Link from 'next/link'
+import { Leaf, Truck, Trash2, CheckCircle, AlertTriangle, MapPin, Settings, LogOut, FileText, Plus, Edit2, Calendar } from 'lucide-react'
 import { CreateAnnouncementModal } from '@/features/announcements/components/create-announcement-modal'
 
 export function AdminDashboardScreen({ initialAnnouncements = [] }: { initialAnnouncements?: any[] }) {
@@ -42,9 +43,13 @@ export function AdminDashboardScreen({ initialAnnouncements = [] }: { initialAnn
             <Plus size={20} />
             Publicar Aviso
           </button>
-          <button className="p-3 rounded-xl bg-white border border-slate-100 hover:bg-slate-50 transition-all shadow-sm">
-            <Settings size={20} className="text-slate-600" />
-          </button>
+          <Link 
+            href="/admin/schedules"
+            className="flex items-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 transition-all shadow-sm"
+          >
+            <Calendar size={20} />
+            Gestión de Horarios
+          </Link>
           <button 
             onClick={() => signOut({ callbackUrl: '/' })}
             className="p-3 rounded-xl bg-white border border-slate-100 hover:bg-slate-50 transition-all shadow-sm"
