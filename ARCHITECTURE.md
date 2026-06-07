@@ -126,7 +126,7 @@ sirs-sgau/
 │   ├── charts/                          # Gráficos de analítica urbana
 │   ├── forms/                           # Elementos e inputs de formularios
 │   ├── layout/                          # Layouts y cabeceras del sistema
-│   ├── maps/                            # Mapas y trazos geográficos (Leaflet/Mapbox)
+│   ├── maps/                            # Mapas y trazos geográficos (Leaflet/MapLibre)
 │   ├── modals/                          # Diálogos modales
 │   ├── sections/                        # Componentes de landing
 │   ├── tables/                          # Tablas avanzadas con paginación

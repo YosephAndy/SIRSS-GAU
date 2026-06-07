@@ -8,7 +8,10 @@ import { useRouter } from 'next/navigation'
 import { loginSchema, type LoginSchema } from '@/features/auth/schemas/auth-schemas'
 
 import Link from 'next/link'
-import { Mail, Lock, Loader2, AlertTriangle } from 'lucide-react'
+import { Mail, Lock } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Alert } from '@/components/ui/alert'
 
 export function LoginForm() {
   const router = useRouter()
@@ -43,7 +46,6 @@ export function LoginForm() {
         return
       }
 
-      // Fetch session dynamically to obtain user role for redirection
       const session = await getSession()
       const role = session?.user?.role?.toUpperCase()
 
@@ -60,60 +62,27 @@ export function LoginForm() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {error && (
-        <div className="rounded-xl bg-red-50 p-4 border border-red-100 flex gap-2 items-center">
-          <AlertTriangle className="text-red-500 shrink-0" size={20} />
-          <p className="text-sm font-medium text-red-800">{error}</p>
-        </div>
+        <Alert variant="error">{error}</Alert>
       )}
 
       <div className="space-y-4">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="email" className="font-bold text-slate-700 text-sm">
-            Email
-          </label>
-          <div className="relative">
-            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
-            <input
-              {...register('email')}
-              id="email"
-              type="email"
-              placeholder="tu@email.com"
-              className={`w-full pl-12 pr-4 py-3 rounded-2xl bg-[#f8fafc]/80 border-none focus:ring-2 text-slate-700 outline-none transition-all font-medium ${
-                errors.email ? 'ring-2 ring-red-500 focus:ring-red-500' : 'focus:ring-[#7dd3fc]'
-              }`}
-            />
-          </div>
-          {errors.email && (
-            <p className="mt-1 text-sm text-red-600 flex items-center gap-1">
-              <AlertTriangle size={14} />
-              {errors.email.message}
-            </p>
-          )}
-        </div>
+        <Input
+          label="Email"
+          type="email"
+          placeholder="tu@email.com"
+          leftIcon={<Mail size={20} />}
+          error={errors.email?.message}
+          {...register('email')}
+        />
 
-        <div className="flex flex-col gap-2">
-          <label htmlFor="password" className="font-bold text-slate-700 text-sm">
-            Contraseña
-          </label>
-          <div className="relative">
-            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
-            <input
-              {...register('password')}
-              id="password"
-              type="password"
-              placeholder="••••••••"
-              className={`w-full pl-12 pr-4 py-3 rounded-2xl bg-[#f8fafc]/80 border-none focus:ring-2 text-slate-700 outline-none transition-all font-medium ${
-                errors.password ? 'ring-2 ring-red-500 focus:ring-red-500' : 'focus:ring-[#7dd3fc]'
-              }`}
-            />
-          </div>
-          {errors.password && (
-            <p className="mt-1 text-sm text-red-600 flex items-center gap-1">
-              <AlertTriangle size={14} />
-              {errors.password.message}
-            </p>
-          )}
-        </div>
+        <Input
+          label="Contraseña"
+          type="password"
+          placeholder="••••••••"
+          leftIcon={<Lock size={20} />}
+          error={errors.password?.message}
+          {...register('password')}
+        />
       </div>
 
       <div className="flex items-center justify-between text-sm">
@@ -122,22 +91,9 @@ export function LoginForm() {
         </Link>
       </div>
 
-      <div>
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="w-full flex justify-center items-center gap-2 py-3.5 px-4 bg-gradient-to-r from-[#86efac] to-[#34d399] text-emerald-950 font-bold rounded-2xl shadow-lg shadow-[#86efac]/30 hover:scale-[1.02] transition-all disabled:opacity-50 disabled:hover:scale-100"
-        >
-          {isLoading ? (
-            <>
-              <Loader2 className="animate-spin" size={20} />
-              Iniciando sesión...
-            </>
-          ) : (
-            'Iniciar Sesión'
-          )}
-        </button>
-      </div>
+      <Button type="submit" isLoading={isLoading} className="w-full">
+        Iniciar Sesión
+      </Button>
 
       <div className="mt-6 text-center text-sm">
         <span className="text-slate-600">¿No tienes cuenta? </span>

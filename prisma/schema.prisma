@@ -95,15 +95,21 @@ model Zone {
 
 // Horarios base por zona
 model Schedule {
-  id        Int      @id @default(autoincrement())
-  zoneId    Int
-  zone      Zone     @relation(fields: [zoneId], references: [id])
-  day       Day
-  startTime String // HH:MM
-  endTime   String
-  createdAt DateTime @default(now())
+  id              Int      @id @default(autoincrement())
+  zoneId          Int
+  zone            Zone     @relation(fields: [zoneId], references: [id])
+  day             Day
+  shift           String   @default("MANANA") // MANANA, TARDE, FURGON
+  startTime       String // HH:MM
+  endTime         String
+  referenceStreet String? // calle de referencia para mapa
+  referencePoint  String? // punto de referencia
+  serviceLabel    String? // etiqueta del servicio
+  mapLat          Float?   // latitud para marcador en mapa
+  mapLng          Float?   // longitud para marcador en mapa
+  createdAt       DateTime @default(now())
 
-  @@unique([zoneId, day])
+  @@unique([zoneId, day, shift])
 }
 
 // Rutas de recolección (planificadas)
@@ -235,15 +241,4 @@ enum Day {
   VIERNES
   SABADO
   DOMINGO
-}
-
-model Incident {
-  id          String   @id @default(cuid())
-  type        String
-  location    String
-  description String
-  photoName   String?
-  photoType   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
 }

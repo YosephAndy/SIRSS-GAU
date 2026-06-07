@@ -1,0 +1,19 @@
+export type PaginationParams = {
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+};
+
+export type PaginatedResult<T> = {
+  data: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+};
+
+export type FilterParams = {
+  search?: string;
+  filters?: Record<string, string | string[]>;
+};

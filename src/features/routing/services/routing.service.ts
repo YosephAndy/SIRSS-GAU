@@ -4,7 +4,7 @@ import {
   getPointToPointRoute,
   timeToMinutes,
   minutesToTime,
-} from './mapbox-routing.service'
+} from './osrm.service'
 import type {
   Coordinate,
   OptimizedRoute,

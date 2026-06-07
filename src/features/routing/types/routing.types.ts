@@ -62,7 +62,8 @@ export interface RouteOptimizationParams {
   allowSkip?: boolean
 }
 
-export interface MapboxRouteResponse {
+export interface OSRMRouteResponse {
+  code: string
   routes: Array<{
     distance: number
     duration: number
@@ -70,26 +71,40 @@ export interface MapboxRouteResponse {
       coordinates: [number, number][]
       type: 'LineString'
     }
-    legs: Array<{
-      distance: number
-      duration: number
-      steps: Array<{
-        distance: number
-        duration: number
-        maneuver: {
-          instruction: string
-          type: string
-          modifier?: string
-        }
-        name: string
-      }>
-    }>
+    legs: OSRMRouteLeg[]
   }>
 }
 
-export interface MapboxMatrixResponse {
+export interface OSRMRouteLeg {
+  distance: number
+  duration: number
+  steps: OSRMStep[]
+  summary: string
+}
+
+export interface OSRMStep {
+  distance: number
+  duration: number
+  geometry: {
+    coordinates: [number, number][]
+    type: 'LineString'
+  }
+  maneuver: {
+    instruction: string
+    type: string
+    modifier?: string
+    location: [number, number]
+  }
+  name: string
+  mode: string
+}
+
+export interface OSRMTableResponse {
+  code: string
   distances: number[][]
   durations: number[][]
+  sources: Array<{ location: [number, number]; name: string }>
+  destinations: Array<{ location: [number, number]; name: string }>
 }
 
 export const ROUTE_COLORS = [

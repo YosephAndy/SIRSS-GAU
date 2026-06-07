@@ -8,8 +8,6 @@ export type IncidentReportPayload = {
   type: IncidentReportType
   location: string
   description: string
-  photoName?: string
-  photoType?: string
 }
 
 export type IncidentRecord = IncidentReportPayload & {

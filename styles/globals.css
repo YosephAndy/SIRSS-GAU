@@ -3,6 +3,11 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --glass-bg: rgba(255, 255, 255, 0.4);
+  --glass-border: rgba(255, 255, 255, 0.5);
+  --glass-shadow: rgba(0, 0, 0, 0.05);
+  --card-radius: 1.5rem;
+  --card-padding: 1.5rem;
 }
 
 @theme inline {
@@ -21,4 +26,41 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
   min-height: 100vh;
+}
+
+@layer components {
+  .glass-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--card-radius);
+    box-shadow: 0 8px 32px var(--glass-shadow), 0 2px 8px rgba(0, 0, 0, 0.04);
+  }
+
+  .glass-card-solid {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: var(--card-radius);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  }
+
+  .glass-input {
+    background: rgba(248, 250, 252, 0.8);
+    border: none;
+    border-radius: 1rem;
+    transition: all 0.2s ease;
+  }
+
+  .glass-input:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(125, 211, 252, 1);
+  }
+
+  .section-glass {
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+  }
 }

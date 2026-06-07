@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { generateOptimizedRoute, getAllRoutesForZone } from '@/features/routing/services/routing.service'
-import { getPointToPointRoute, getMultiPointRoute, getDistanceMatrix } from '@/features/routing/services/mapbox-routing.service'
+import { getPointToPointRoute, getMultiPointRoute, getDistanceMatrix } from '@/features/routing/services/osrm.service'
 import type { Coordinate } from '@/features/routing/types/routing.types'
 
 export async function GET(req: NextRequest) {

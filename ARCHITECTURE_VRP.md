@@ -1,7 +1,7 @@
 # Garbage Collection Route System - VRP Architecture Document
 
-**Project:** SIRSS-GAU (Sistema Integral de Recolección de Sólidos - Gestión y Administración Urbana)  
-**Integration:** Mapbox GL JS + Vehicle Routing Problem (VRP) Optimization Engine  
+**Project:** SIRSS-GAU (Sistema Integral de Recolección de Sólidos - Gestión y Administración Urbana)
+**Integration:** MapLibre GL JS + OpenStreetMap + OSRM (Open Source Routing Machine) + Vehicle Routing Problem (VRP) Optimization Engine
 **Last Updated:** 2026-05-29
 
 ---
@@ -490,7 +490,7 @@ VRPTW Definition:
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### 2.3 Mapbox Directions API Integration
+### 2.3 OSRM (Open Source Routing Machine) API Integration
 
 ```typescript
 // src/features/routing/services/mapbox.service.ts
@@ -1090,7 +1090,7 @@ function timeToMinutes(time: string): number {
 
 ## 4. Integration & Output
 
-### 4.1 Mapbox Visualization Components
+### 4.1 MapLibre Visualization Components
 
 ```typescript
 // src/features/routing/components/optimized-route-map.tsx
@@ -2153,7 +2153,7 @@ src/features/
     schemas/
       vrp.schema.ts            # Zod schemas
     services/
-      mapbox.service.ts       # Mapbox API calls
+      osrm.service.ts         # OSRM API calls (replaces mapbox.service.ts)
       optimization.service.ts # Algorithm implementation
       routing.service.ts      # Main orchestration
       recovery.service.ts     # Error recovery
@@ -2194,7 +2194,7 @@ NEXT_PUBLIC_WS_URL=wss://your-app.vercel.app
 
 ### 6.5 Testing Checklist
 
-- [ ] Distance matrix generation with Mapbox
+- [ ] Distance matrix generation with OSRM
 - [ ] Nearest neighbor construction produces valid route
 - [ ] 2-opt improvement respects capacity constraints
 - [ ] Time window violations are properly flagged
