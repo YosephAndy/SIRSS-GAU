@@ -1,11 +1,3 @@
-/*
-  Warnings:
-
-  - You are about to drop the column `role` on the `User` table. All the data in the column will be lost.
-  - Added the required column `roleId` to the `User` table without a default value. This is not possible if the table is not empty.
-  - Made the column `name` on table `User` required. This step will fail if there are existing NULL values in that column.
-
-*/
 -- CreateEnum
 CREATE TYPE "RouteStatus" AS ENUM ('PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED');
 
@@ -21,26 +13,38 @@ CREATE TYPE "Priority" AS ENUM ('LOW', 'NORMAL', 'HIGH', 'URGENT');
 -- CreateEnum
 CREATE TYPE "Day" AS ENUM ('LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO');
 
--- DropIndex
-DROP INDEX "User_email_idx";
-
--- AlterTable
-ALTER TABLE "User" DROP COLUMN "role",
-ADD COLUMN     "emailVerified" TIMESTAMP(3),
-ADD COLUMN     "image" TEXT,
-ADD COLUMN     "roleId" INTEGER NOT NULL,
-ALTER COLUMN "name" SET NOT NULL,
-ALTER COLUMN "password" DROP NOT NULL;
-
--- DropEnum
-DROP TYPE "Role";
-
 -- CreateTable
 CREATE TABLE "Role" (
     "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
 
     CONSTRAINT "Role_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "User" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "emailVerified" TIMESTAMP(3),
+    "image" TEXT,
+    "password" TEXT,
+    "roleId" INTEGER NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "User_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Session" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "token" TEXT NOT NULL,
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Session_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -78,8 +82,14 @@ CREATE TABLE "Schedule" (
     "id" SERIAL NOT NULL,
     "zoneId" INTEGER NOT NULL,
     "day" "Day" NOT NULL,
+    "shift" TEXT NOT NULL DEFAULT 'MANANA',
     "startTime" TEXT NOT NULL,
     "endTime" TEXT NOT NULL,
+    "referenceStreet" TEXT,
+    "referencePoint" TEXT,
+    "serviceLabel" TEXT,
+    "mapLat" DOUBLE PRECISION,
+    "mapLng" DOUBLE PRECISION,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Schedule_pkey" PRIMARY KEY ("id")
@@ -180,6 +190,18 @@ CREATE TABLE "Alert" (
 CREATE UNIQUE INDEX "Role_name_key" ON "Role"("name");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Session_token_key" ON "Session"("token");
+
+-- CreateIndex
+CREATE INDEX "Session_userId_idx" ON "Session"("userId");
+
+-- CreateIndex
+CREATE INDEX "Session_token_idx" ON "Session"("token");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "DriverProfile_userId_key" ON "DriverProfile"("userId");
 
 -- CreateIndex
@@ -189,13 +211,16 @@ CREATE UNIQUE INDEX "CitizenProfile_userId_key" ON "CitizenProfile"("userId");
 CREATE UNIQUE INDEX "Zone_name_key" ON "Zone"("name");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Schedule_zoneId_day_key" ON "Schedule"("zoneId", "day");
+CREATE UNIQUE INDEX "Schedule_zoneId_day_shift_key" ON "Schedule"("zoneId", "day", "shift");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "AssignedRoute_routeId_date_key" ON "AssignedRoute"("routeId", "date");
 
 -- AddForeignKey
 ALTER TABLE "User" ADD CONSTRAINT "User_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "Role"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Session" ADD CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "DriverProfile" ADD CONSTRAINT "DriverProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
