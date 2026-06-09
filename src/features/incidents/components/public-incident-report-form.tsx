@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { MapPin, Send } from 'lucide-react'
+import { useState, useRef } from 'react'
+import { MapPin, Send, Camera, X } from 'lucide-react'
 import type { IncidentReportType } from '../types/incident.types'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -21,14 +21,35 @@ export function PublicIncidentReportForm() {
   const [description, setDescription] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  const [trackingCode, setTrackingCode] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const resetForm = () => {
     setType('Basura acumulada')
     setLocation('')
     setDescription('')
+    setImagePreview(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
     setError(null)
     setSuccess(null)
+  }
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('La imagen es muy pesada (max 5MB)')
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onloadend = () => {
+      setImagePreview(reader.result as string)
+    }
+    reader.readAsDataURL(file)
   }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -51,6 +72,7 @@ export function PublicIncidentReportForm() {
           type,
           location,
           description,
+          imageUrl: imagePreview || undefined,
         }),
       })
 
@@ -62,7 +84,14 @@ export function PublicIncidentReportForm() {
       }
 
       setSuccess('Reporte enviado con éxito. Gracias por ayudar a mejorar la ciudad.')
-      resetForm()
+      setTrackingCode(result.data?.trackingCode || null)
+      
+      // No reseteamos inmediatamente para que el usuario pueda ver su código
+      setType('Basura acumulada')
+      setLocation('')
+      setDescription('')
+      setImagePreview(null)
+      if (fileInputRef.current) fileInputRef.current.value = ''
     } catch (err) {
       console.error(err)
       setError('Ocurrió un error al enviar el reporte. Intenta de nuevo.')
@@ -116,6 +145,41 @@ export function PublicIncidentReportForm() {
             />
           </div>
 
+          <div className="flex flex-col gap-2">
+            <label className="font-bold text-slate-700 text-sm">Evidencia (Foto)</label>
+            {!imagePreview ? (
+              <div 
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full h-32 border-2 border-dashed border-slate-300 rounded-2xl flex flex-col items-center justify-center text-slate-500 cursor-pointer hover:border-cyan-400 hover:bg-cyan-50/50 transition-all"
+              >
+                <Camera size={32} className="mb-2 text-slate-400" />
+                <span className="text-sm font-medium">Click para subir una foto</span>
+              </div>
+            ) : (
+              <div className="relative w-full h-48 rounded-2xl overflow-hidden border border-slate-200">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={imagePreview} alt="Evidencia" className="w-full h-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImagePreview(null)
+                    if (fileInputRef.current) fileInputRef.current.value = ''
+                  }}
+                  className="absolute top-2 right-2 bg-black/50 text-white p-1.5 rounded-full hover:bg-red-500 transition-colors"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            )}
+            <input 
+              type="file" 
+              accept="image/*" 
+              ref={fileInputRef} 
+              className="hidden" 
+              onChange={handleImageChange} 
+            />
+          </div>
+
 <Button type="submit" isLoading={isSubmitting} className="w-full" leftIcon={<Send size={18} />}>
             {isSubmitting ? 'Enviando...' : 'Enviar Reporte'}
           </Button>
@@ -124,8 +188,15 @@ export function PublicIncidentReportForm() {
         {error && (
           <Alert variant="error" className="mt-4">{error}</Alert>
         )}
-        {success && (
-          <Alert variant="success" className="mt-4">{success}</Alert>
+        {success && trackingCode && (
+          <div className="mt-6 p-6 bg-emerald-50 border border-emerald-200 rounded-2xl text-center">
+            <p className="text-emerald-700 font-medium mb-3">{success}</p>
+            <p className="text-sm text-emerald-600 mb-2">Tu código de seguimiento es:</p>
+            <div className="bg-white px-4 py-2 rounded-lg border border-emerald-300 inline-block font-mono text-xl font-bold tracking-wider text-slate-800 shadow-sm">
+              {trackingCode}
+            </div>
+            <p className="text-xs text-emerald-600 mt-3">Guarda este código para consultar el estado de tu reporte.</p>
+          </div>
         )}
       </CardContent>
     </Card>

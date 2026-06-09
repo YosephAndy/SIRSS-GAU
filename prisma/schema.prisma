@@ -145,6 +145,9 @@ model AssignedRoute {
   assignedAt      DateTime       @default(now())
   date            DateTime       @map("date") // día específico
   status          RouteStatus    @default(PENDING)
+  startedAt       DateTime?      // PB16: inicio de jornada
+  endedAt         DateTime?      // PB17: fin de jornada
+  collectedWeight Float?         // PB20: cantidad recolectada en toneladas
 
   @@unique([routeId, date]) // una ruta por día
 }
@@ -175,6 +178,7 @@ model Incident {
   driver   User?   @relation("DriverIncidents", fields: [driverId], references: [id])
 
   images     Json? // array de URLs de fotos
+  trackingCode String? @unique // código para seguimiento ciudadano (PB39)
   createdAt  DateTime  @default(now())
   resolvedAt DateTime?
 }

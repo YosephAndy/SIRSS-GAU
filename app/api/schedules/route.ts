@@ -85,3 +85,51 @@ export async function GET(req: Request) {
     return new NextResponse('Internal Error', { status: 500 })
   }
 }
+
+export async function POST(req: Request) {
+  try {
+    const body = await req.json()
+    const { zoneId, day, shift, startTime, endTime } = body
+
+    if (!zoneId || !day || !shift || !startTime || !endTime) {
+      return new NextResponse('Missing fields', { status: 400 })
+    }
+
+    const schedule = await prisma.schedule.create({
+      data: {
+        zoneId: Number(zoneId),
+        day,
+        shift,
+        startTime,
+        endTime,
+      },
+      include: { zone: true },
+    })
+
+    return NextResponse.json(schedule)
+  } catch (error) {
+    console.error('[API_SCHEDULES_POST]', error)
+    return new NextResponse('Internal Error', { status: 500 })
+  }
+}
+
+export async function DELETE(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url)
+    const idParam = searchParams.get('id')
+
+    if (!idParam) {
+      return new NextResponse('Schedule ID is required', { status: 400 })
+    }
+
+    const id = parseInt(idParam, 10)
+    await prisma.schedule.delete({
+      where: { id },
+    })
+
+    return new NextResponse('Schedule deleted successfully', { status: 200 })
+  } catch (error) {
+    console.error('[API_SCHEDULES_DELETE]', error)
+    return new NextResponse('Internal Error', { status: 500 })
+  }
+}
