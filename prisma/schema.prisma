@@ -93,46 +93,51 @@ model Zone {
   alerts    Alert[]
 }
 
-// Horarios base por zona
+// Horarios de una ruta específica por día
 model Schedule {
   id              Int      @id @default(autoincrement())
+  routeId         Int
+  route           Route    @relation(fields: [routeId], references: [id])
   zoneId          Int
   zone            Zone     @relation(fields: [zoneId], references: [id])
   day             Day
-  shift           String   @default("MANANA") // MANANA, TARDE, FURGON
-  startTime       String // HH:MM
-  endTime         String
-  referenceStreet String? // calle de referencia para mapa
-  referencePoint  String? // punto de referencia
-  serviceLabel    String? // etiqueta del servicio
+  shift           String   @default("MANANA") // MANANA, TARDE, NOCHE, FURGON, REPECHAJE
+  startTime       String   // HH:MM
+  endTime         String   // HH:MM
+  referenceStreet String?  // calle de referencia para mapa
+  referencePoint  String?  // punto de referencia
+  serviceLabel    String?  // etiqueta del servicio
   mapLat          Float?   // latitud para marcador en mapa
   mapLng          Float?   // longitud para marcador en mapa
   createdAt       DateTime @default(now())
 
-  @@unique([zoneId, day, shift])
+  @@unique([routeId, day])
 }
 
 // Rutas de recolección (planificadas)
 model Route {
   id          Int             @id @default(autoincrement())
-  name        String // ej: "Ruta Norte 1"
+  name        String          // ej: "ZONA 01 - MANANA (LUNES,MIERCOLES,VIERNES)"
   zoneId      Int
   zone        Zone            @relation(fields: [zoneId], references: [id])
   description String?
   isActive    Boolean         @default(true)
   assignments AssignedRoute[]
-  waypoints   Waypoint[] // puntos de la ruta
+  waypoints   Waypoint[]      // puntos de la ruta en orden
+  schedules   Schedule[]      // horarios por día
 }
 
 // Puntos de la ruta (orden secuencial)
 model Waypoint {
-  id      Int     @id @default(autoincrement())
-  routeId Int
-  route   Route   @relation(fields: [routeId], references: [id])
-  order   Int
-  lat     Float
-  lng     Float
-  address String?
+  id        Int     @id @default(autoincrement())
+  routeId   Int
+  route     Route   @relation(fields: [routeId], references: [id])
+  order     Int
+  lat       Float?  // null hasta geocodificación
+  lng       Float?  // null hasta geocodificación
+  address   String? // nombre del punto/calle
+  campaneo  Boolean @default(false) // indica si hay campaneo en este segmento
+  notes     String? // observaciones del segmento
 }
 
 // Asignación de ruta a un chofer en una fecha

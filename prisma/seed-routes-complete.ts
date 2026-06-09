@@ -1,3 +1,4 @@
+import 'dotenv/config'
 import { prisma } from '@/lib/prisma'
 import { Day } from '@/app/generated/prisma/client'
 

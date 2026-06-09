@@ -1,5 +1,6 @@
-import { prisma } from '../lib/prisma'
-import { Day } from '../app/generated/prisma/client'
+import 'dotenv/config'
+import { prisma } from '@/lib/prisma'
+import { Day } from '@/app/generated/prisma/client'
 
 const zones = [
   { name: 'ZONA 01', lat: -13.5250, lng: -71.9750 },
