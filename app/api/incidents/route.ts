@@ -12,6 +12,7 @@ type IncidentData = {
   type: string
   location: string
   description: string
+  trackingCode?: string | null
   createdAt: string | null
   updatedAt: string | null
 }
@@ -45,9 +46,33 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse<IncidentResponse>> {
+export async function POST(request: NextRequest): Promise<NextResponse<IncidentResponse | any>> {
   try {
     const body = await request.json()
+
+    // Handle driver incidents
+    if (body.driverId) {
+      const trackingCode = `INC-DRV-${Math.random().toString(36).substring(2, 9).toUpperCase()}`
+      const incident = await prisma.incident.create({
+        data: {
+          title: `Reporte de conductor: ${body.type}`,
+          description: body.description ?? '',
+          type: body.type, // e.g. VEHICLE_BREAKDOWN
+          driverId: body.driverId,
+          trackingCode,
+        }
+      })
+      
+      return NextResponse.json({
+        success: true,
+        data: {
+          id: incident.id,
+          type: String(incident.type),
+          description: incident.description,
+          trackingCode: incident.trackingCode,
+        }
+      })
+    }
 
     const validation = incidentReportSchema.safeParse(body)
     if (!validation.success) {
@@ -70,6 +95,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<IncidentR
         type: String(incident.type),
         location: validation.data.location,
         description: incident.description ?? '',
+        trackingCode: incident.trackingCode,
         createdAt: incident.createdAt instanceof Date ? incident.createdAt.toISOString() : null,
         updatedAt: incident.resolvedAt instanceof Date ? incident.resolvedAt.toISOString() : null,
       },
