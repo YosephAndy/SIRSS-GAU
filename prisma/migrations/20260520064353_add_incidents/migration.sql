@@ -1,13 +1,4 @@
--- CreateTable
-CREATE TABLE "Incident" (
-    "id" TEXT NOT NULL,
-    "type" TEXT NOT NULL,
-    "location" TEXT NOT NULL,
-    "description" TEXT NOT NULL,
-    "photoName" TEXT,
-    "photoType" TEXT,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" TIMESTAMP(3) NOT NULL,
-
-    CONSTRAINT "Incident_pkey" PRIMARY KEY ("id")
-);
+-- This migration is intentionally a no-op.
+-- The Incident table schema was already established by the previous migration.
+-- Keeping this migration directory preserves the applied migration history,
+-- while avoiding a duplicate CREATE TABLE statement on fresh deploy.

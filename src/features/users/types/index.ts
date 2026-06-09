@@ -2,7 +2,7 @@ export type User = {
   id: string
   name: string | null
   email: string
-  roleId: number
+  roleId: number | null
   role?: {
     id: number
     name: string
@@ -15,4 +15,5 @@ export type CreateUserInput = {
   name?: string
   email: string
   password: string
+  roleName?: 'ADMIN' | 'DRIVER' | 'CITIZEN'
 }
