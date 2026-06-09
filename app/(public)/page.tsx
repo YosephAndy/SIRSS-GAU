@@ -32,9 +32,9 @@ export default function CleanCityLanding() {
             </div>
             <div className="hidden md:flex gap-8">
               <Link href="/schedules" className="text-slate-600 hover:text-[#86efac] transition-colors font-medium">Horarios</Link>
-              <Link href="/routes" className="text-slate-600 hover:text-[#7dd3fc] transition-colors font-medium">Rutas</Link>
-              <Link href="/monitoring" className="text-slate-600 hover:text-[#86efac] transition-colors font-medium">Monitoreo</Link>
-              <Link href="/alerts" className="text-slate-600 hover:text-[#7dd3fc] transition-colors font-medium">Alertas</Link>
+              <Link href="/monitoring" className="text-slate-600 hover:text-[#7dd3fc] transition-colors font-medium">Monitoreo</Link>
+              <Link href="/reportes/seguimiento" className="text-slate-600 hover:text-[#86efac] transition-colors font-medium">Seguimiento</Link>
+              <Link href="/tipos-residuos" className="text-slate-600 hover:text-[#7dd3fc] transition-colors font-medium">Residuos</Link>
               <Link href="/announcements" className="text-slate-600 hover:text-[#86efac] transition-colors font-medium">Comunicados</Link>
             </div>
 
@@ -165,10 +165,10 @@ export default function CleanCityLanding() {
           <div>
             <h4 className="font-bold text-white mb-6 text-sm uppercase tracking-wider">Servicios</h4>
             <ul className="flex flex-col gap-4 text-slate-400 text-sm font-medium">
-              <li className="hover:text-white cursor-pointer transition-colors">Reporte Ciudadano</li>
-              <li className="hover:text-white cursor-pointer transition-colors">Rutas de Camiones</li>
-              <li className="hover:text-white cursor-pointer transition-colors">Calendario Mensual</li>
-              <li className="hover:text-white cursor-pointer transition-colors">Guía de Reciclaje</li>
+              <Link href="/reportes" className="hover:text-white cursor-pointer transition-colors">Reporte Ciudadano</Link>
+              <Link href="/reportes/seguimiento" className="hover:text-white cursor-pointer transition-colors">Seguimiento de Reporte</Link>
+              <Link href="/schedules" className="hover:text-white cursor-pointer transition-colors">Calendario Mensual</Link>
+              <Link href="/tipos-residuos" className="hover:text-white cursor-pointer transition-colors">Guía de Reciclaje</Link>
             </ul>
           </div>
 

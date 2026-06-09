@@ -1,11 +1,13 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import useSWR from 'swr'
 import { fetcher } from '@/lib/utils/fetcher'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Users, Shield, Truck, User } from 'lucide-react'
+import { Users, Shield, Truck, User, Trash2 } from 'lucide-react'
+import { Modal } from '@/components/ui/modal'
+import { Input } from '@/components/ui/input'
 
 type UserData = {
   id: string
@@ -18,7 +20,51 @@ type UserData = {
 }
 
 export default function AdminUsersPage() {
-  const { data: users, isLoading } = useSWR<UserData[]>('/api/users', fetcher)
+  const { data: users, isLoading, mutate } = useSWR<UserData[]>('/api/users', fetcher)
+
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [formData, setFormData] = useState({ name: '', email: '', password: '', roleName: 'DRIVER' })
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSubmitting(true)
+    setError('')
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      })
+
+      if (!res.ok) {
+        const msg = await res.text()
+        throw new Error(msg || 'Error creando usuario')
+      }
+
+      await mutate()
+      setIsModalOpen(false)
+      setFormData({ name: '', email: '', password: '', roleName: 'DRIVER' })
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleDeleteUser = async (id: string) => {
+    if (!confirm('¿Seguro que deseas eliminar a este usuario?')) return
+    try {
+      const res = await fetch(`/api/users?id=${id}`, {
+        method: 'DELETE'
+      })
+      if (!res.ok) throw new Error('Error eliminando usuario')
+      await mutate()
+    } catch (err) {
+      alert('Error eliminando usuario')
+    }
+  }
 
   const getRoleIcon = (roleName: string) => {
     switch (roleName) {
@@ -44,7 +90,7 @@ export default function AdminUsersPage() {
             <h1 className="text-xl font-bold text-slate-900">Usuarios</h1>
             <p className="text-xs text-slate-500">Gestión de usuarios del sistema</p>
           </div>
-          <Button size="sm" leftIcon={<Users size={14} />}>
+          <Button size="sm" leftIcon={<Users size={14} />} onClick={() => setIsModalOpen(true)}>
             Nuevo Usuario
           </Button>
         </div>
@@ -91,7 +137,12 @@ export default function AdminUsersPage() {
                           {new Date(user.createdAt).toLocaleDateString('es-PE')}
                         </td>
                         <td className="px-4 py-3">
-                          <Button variant="ghost" size="sm">Editar</Button>
+                          <div className="flex items-center gap-2">
+                            <Button variant="ghost" size="sm">Editar</Button>
+                            <Button variant="ghost" size="sm" onClick={() => handleDeleteUser(user.id)} className="text-red-600 hover:text-red-700 hover:bg-red-50">
+                              <Trash2 size={14} />
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -106,6 +157,48 @@ export default function AdminUsersPage() {
           </CardContent>
         </Card>
       </main>
+
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Nuevo Usuario">
+        <form onSubmit={handleCreateUser} className="flex flex-col gap-4">
+          {error && <div className="text-red-500 text-sm font-medium">{error}</div>}
+          <Input 
+            label="Nombre" 
+            value={formData.name} 
+            onChange={e => setFormData({...formData, name: e.target.value})} 
+            required 
+          />
+          <Input 
+            label="Email" 
+            type="email" 
+            value={formData.email} 
+            onChange={e => setFormData({...formData, email: e.target.value})} 
+            required 
+          />
+          <Input 
+            label="Contraseña" 
+            type="password" 
+            value={formData.password} 
+            onChange={e => setFormData({...formData, password: e.target.value})} 
+            required 
+          />
+          <div className="flex flex-col gap-2">
+            <label className="font-bold text-slate-700 text-sm">Rol</label>
+            <select 
+              className="w-full px-4 py-3 rounded-2xl bg-[#f8fafc]/80 border-none focus:ring-2 focus:ring-[#7dd3fc] text-slate-700 outline-none transition-all font-medium"
+              value={formData.roleName}
+              onChange={e => setFormData({...formData, roleName: e.target.value})}
+            >
+              <option value="ADMIN">Administrador</option>
+              <option value="DRIVER">Chofer</option>
+              <option value="CITIZEN">Ciudadano</option>
+            </select>
+          </div>
+          <div className="flex justify-end gap-2 mt-4">
+            <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
+            <Button type="submit" isLoading={isSubmitting}>Guardar</Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   )
 }

@@ -5,58 +5,17 @@ import useSWR from 'swr'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { fetcher } from '@/lib/utils/fetcher'
-import { Loader2, Plus, Trash2, Save, MapPin, Clock, ChevronDown, X, Route as RouteIcon } from 'lucide-react'
+import { Loader2, Plus, Trash2, Save, MapPin, Clock, ChevronDown, X, Route as RouteIcon, Calendar, User as UserIcon } from 'lucide-react'
 import { getMultiPointRoute, type MultiPointRouteResult } from '@/features/routing/services/osrm.service'
 
 const MAP_CENTER = { lat: -13.5250, lng: -71.9700 }
 const MAP_ZOOM = 13
 
-const WANCHAQ_POLYGON: GeoJSON.Feature<GeoJSON.Polygon> = {
-  type: 'Feature',
-  properties: { name: 'Distrito de Wanchaq' },
-  geometry: {
-    type: 'Polygon',
-    coordinates: [[
-      [-71.9737255, -13.519822], [-71.973704, -13.5199732], [-71.9734318, -13.5210829],
-      [-71.9733781, -13.5212733], [-71.973147, -13.5221704], [-71.9731269, -13.5222584],
-      [-71.9730712, -13.5223822], [-71.9726669, -13.5239869], [-71.9726253, -13.5241955],
-      [-71.9725973, -13.5243102], [-71.9725771, -13.5243872], [-71.9724403, -13.5249166],
-      [-71.972389, -13.5250334], [-71.9722096, -13.5254421], [-71.9712817, -13.5270752],
-      [-71.9710995, -13.5273809], [-71.9704356, -13.5284687], [-71.9692874, -13.5305177],
-      [-71.9687517, -13.5313751], [-71.9688463, -13.5316326], [-71.9687575, -13.5318627],
-      [-71.9682016, -13.5322114], [-71.9679346, -13.5326564], [-71.9672433, -13.5338748],
-      [-71.9669337, -13.5338713], [-71.9662069, -13.5340543], [-71.9661231, -13.5340682],
-      [-71.9637535, -13.5346682], [-71.9636027, -13.5346865], [-71.9632205, -13.5347556],
-      [-71.9623189, -13.5349703], [-71.9613862, -13.5353792], [-71.9604261, -13.5358097],
-      [-71.960341, -13.535984], [-71.9599936, -13.5363721], [-71.959774, -13.5368886],
-      [-71.9596682, -13.5369865], [-71.9595549, -13.5370485], [-71.9594155, -13.5371082],
-      [-71.9593222, -13.5371201], [-71.9591793, -13.5371295], [-71.9588288, -13.5371228],
-      [-71.958637, -13.5370707], [-71.9585315, -13.5369975], [-71.9584073, -13.5369016],
-      [-71.9580469, -13.536586], [-71.9576536, -13.5362215], [-71.9573084, -13.536203],
-      [-71.9552345, -13.5371746], [-71.9546473, -13.5374162], [-71.9533829, -13.537166],
-      [-71.953108, -13.5372269], [-71.9530147, -13.5372476], [-71.9528623, -13.5372813],
-      [-71.9526124, -13.5373367], [-71.9525274, -13.5373555], [-71.9510567, -13.5379511],
-      [-71.9500939, -13.5384785], [-71.9493399, -13.5386132], [-71.9484273, -13.5388877],
-      [-71.9475812, -13.5390498], [-71.9471617, -13.5392012], [-71.9464716, -13.5395489],
-      [-71.9456767, -13.5397588], [-71.9443433, -13.5400193], [-71.9430866, -13.5402517],
-      [-71.9422686, -13.540413], [-71.9413644, -13.5405852], [-71.9406075, -13.5401154],
-      [-71.9401191, -13.5402031], [-71.939138, -13.5397059], [-71.9387469, -13.537492],
-      [-71.9385407, -13.5363243], [-71.9390994, -13.5349905], [-71.9402396, -13.5302035],
-      [-71.9410248, -13.5284393], [-71.9410698, -13.5281028], [-71.940963, -13.5278013],
-      [-71.9410312, -13.5278084], [-71.9417434, -13.5278304], [-71.9430381, -13.5276761],
-      [-71.9432486, -13.5276514], [-71.943511, -13.527626], [-71.9468554, -13.5271687],
-      [-71.9486162, -13.5266612], [-71.9494815, -13.5263928], [-71.953853, -13.525038],
-      [-71.9548971, -13.5247144], [-71.9604191, -13.5230116], [-71.9611244, -13.5228277],
-      [-71.9662896, -13.5212614], [-71.9664506, -13.5212105], [-71.9667573, -13.5211359],
-      [-71.9678611, -13.5207571], [-71.9684081, -13.5206085], [-71.9718855, -13.5200567],
-      [-71.9737255, -13.5197959], [-71.9737255, -13.519822],
-    ]],
-  },
-}
-
-type Zone = { id: number; name: string }
+type Zone = { id: number; name: string; geometry?: any }
 type Waypoint = { id?: number; lat: number; lng: number; address: string; order: number; estimatedTime?: string }
 type Route = { id: number; name: string; zone: Zone; waypoints: Waypoint[]; isActive: boolean }
+type UserType = { id: string; name: string; email: string; role: { name: string } }
+type AssignedRoute = { id: number; route: { id: number; name: string; zone: { name: string } }; driver: { id: string; name: string }; date: string; status: string }
 
 const DAYS = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'] as const
 const SHIFTS = ['MANANA', 'TARDE', 'FURGON'] as const
@@ -69,6 +28,17 @@ export function AdminRoutesClient() {
 
   const { data: zones, mutate: mutateZones } = useSWR<Zone[]>('/api/zones', fetcher)
   const { data: routes, mutate: mutateRoutes } = useSWR<Route[]>('/api/routes', fetcher)
+  const { data: users } = useSWR<UserType[]>('/api/users', fetcher)
+  const { data: assignedRoutes, mutate: mutateAssignedRoutes } = useSWR<AssignedRoute[]>('/api/assigned-routes', fetcher)
+
+  const [activeTab, setActiveTab] = useState<'routes' | 'assignments'>('routes')
+  
+  const [assignmentDate, setAssignmentDate] = useState('')
+  const [assignmentDriverId, setAssignmentDriverId] = useState('')
+  const [assignmentRouteId, setAssignmentRouteId] = useState('')
+  const [assigning, setAssigning] = useState(false)
+
+  const drivers = users?.filter(u => u.role.name === 'DRIVER') || []
 
   const [showZoneModal, setShowZoneModal] = useState(false)
   const [newZoneName, setNewZoneName] = useState('')
@@ -153,10 +123,6 @@ export function AdminRoutesClient() {
 
     map.addLayer({ id: 'osm-layer', type: 'raster', source: 'osm' })
 
-    map.addSource('wanchaq-boundary', { type: 'geojson', data: WANCHAQ_POLYGON })
-    map.addLayer({ id: 'wanchaq-boundary-fill', type: 'fill', source: 'wanchaq-boundary', paint: { 'fill-color': '#0891b2', 'fill-opacity': 0.08 } })
-    map.addLayer({ id: 'wanchaq-boundary-line', type: 'line', source: 'wanchaq-boundary', paint: { 'line-color': '#0891b2', 'line-width': 2, 'line-opacity': 0.6, 'line-dasharray': [2, 2] } })
-
     map.on('load', () => setMapLoaded(true))
 
     mapRef.current = map
@@ -166,6 +132,23 @@ export function AdminRoutesClient() {
       mapRef.current = null
     }
   }, [])
+
+  useEffect(() => {
+    if (!mapRef.current || !mapLoaded || !zones) return
+
+    const map = mapRef.current
+
+    zones.forEach(zone => {
+      if (zone.geometry) {
+        const sourceId = `zone-${zone.id}-boundary`
+        if (!map.getSource(sourceId)) {
+          map.addSource(sourceId, { type: 'geojson', data: zone.geometry as GeoJSON.Feature })
+          map.addLayer({ id: `${sourceId}-fill`, type: 'fill', source: sourceId, paint: { 'fill-color': '#0891b2', 'fill-opacity': 0.08 } })
+          map.addLayer({ id: `${sourceId}-line`, type: 'line', source: sourceId, paint: { 'line-color': '#0891b2', 'line-width': 2, 'line-opacity': 0.6, 'line-dasharray': [2, 2] } })
+        }
+      }
+    })
+  }, [mapLoaded, zones])
 
   const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
     try {
@@ -414,7 +397,53 @@ export function AdminRoutesClient() {
 
   const handleDeleteRoute = async (routeId: number) => {
     if (!confirm('¿Eliminar esta ruta?')) return
-    mutateRoutes()
+    try {
+      const res = await fetch(`/api/routes/${routeId}`, { method: 'DELETE' })
+      const data = await res.json()
+      if (!data.success) throw new Error(data.error || 'Error al eliminar')
+      setMessage({ type: 'success', text: 'Ruta eliminada' })
+      mutateRoutes()
+    } catch(err: any) {
+      setMessage({ type: 'error', text: err.message || 'Error al eliminar' })
+    }
+  }
+
+  const handleAssignRoute = async () => {
+    if (!assignmentDate || !assignmentDriverId || !assignmentRouteId) {
+      setMessage({ type: 'error', text: 'Todos los campos son requeridos' })
+      return
+    }
+
+    setAssigning(true)
+    try {
+      const dateObj = new Date(assignmentDate + 'T12:00:00')
+      const res = await fetch('/api/assigned-routes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          routeId: parseInt(assignmentRouteId),
+          driverId: assignmentDriverId,
+          date: dateObj.toISOString(),
+        })
+      })
+      const data = await res.json()
+      if (!data.success) {
+        // Mapear error de Zod si es necesario, o mostrar mensaje
+        const errMsg = Array.isArray(data.error) ? data.error[0].message : data.error
+        throw new Error(errMsg || 'Error al asignar')
+      }
+      
+      setMessage({ type: 'success', text: 'Ruta asignada exitosamente' })
+      setAssignmentDate('')
+      setAssignmentDriverId('')
+      setAssignmentRouteId('')
+      mutateAssignedRoutes()
+      setTimeout(() => setMessage(null), 3000)
+    } catch (err: any) {
+      setMessage({ type: 'error', text: err.message })
+    } finally {
+      setAssigning(false)
+    }
   }
 
   const handleAddWaypoint = () => {
@@ -454,11 +483,29 @@ export function AdminRoutesClient() {
   return (
     <div className="min-h-screen bg-[#f8fafc] w-full">
       <div className="mx-auto max-w-7xl px-4 py-8">
-<div className="mb-6 glass-card p-6">
-          <h1 className="text-2xl font-bold text-slate-900">Gestión de Rutas</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Crea rutas y añade puntos haciendo click en el mapa
-          </p>
+        <div className="mb-6 glass-card p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">Gestión de Rutas y Asignaciones</h1>
+              <p className="mt-2 text-sm text-slate-600">
+                Administra rutas de recolección y asigna choferes
+              </p>
+            </div>
+            <div className="flex gap-1 bg-slate-100 p-1 rounded-lg">
+              <button
+                onClick={() => setActiveTab('routes')}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'routes' ? 'bg-white shadow-sm text-cyan-700' : 'text-slate-600 hover:text-slate-900'}`}
+              >
+                Gestión de Rutas
+              </button>
+              <button
+                onClick={() => setActiveTab('assignments')}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'assignments' ? 'bg-white shadow-sm text-cyan-700' : 'text-slate-600 hover:text-slate-900'}`}
+              >
+                Asignaciones
+              </button>
+            </div>
+          </div>
         </div>
 
         {message && (
@@ -467,7 +514,9 @@ export function AdminRoutesClient() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {activeTab === 'routes' && (
+          <>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="space-y-4">
             <div className="glass-card p-4">
               <h2 className="mb-4 text-lg font-semibold text-slate-900 flex items-center gap-2">
@@ -744,9 +793,113 @@ export function AdminRoutesClient() {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-slate-500 py-4 text-center">No hay rutas creadas todavia</p>
+            <p className="text-sm text-slate-500 py-4 text-center">No hay rutas creadas todavía</p>
           )}
         </div>
+          </>
+        )}
+
+        {activeTab === 'assignments' && (
+          <div className="space-y-6">
+            <div className="glass-card p-6">
+              <h2 className="mb-4 text-lg font-semibold text-slate-900 flex items-center gap-2">
+                <Calendar className="h-5 w-5" /> Nueva Asignación
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-slate-700">Fecha</label>
+                  <input
+                    type="date"
+                    value={assignmentDate}
+                    onChange={(e) => setAssignmentDate(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-cyan-500"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-slate-700">Chofer</label>
+                  <select
+                    value={assignmentDriverId}
+                    onChange={(e) => setAssignmentDriverId(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-cyan-500"
+                  >
+                    <option value="">Seleccionar chofer...</option>
+                    {drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-slate-700">Ruta</label>
+                  <select
+                    value={assignmentRouteId}
+                    onChange={(e) => setAssignmentRouteId(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-cyan-500"
+                  >
+                    <option value="">Seleccionar ruta...</option>
+                    {routes?.map(r => <option key={r.id} value={r.id}>{r.name} ({r.zone.name})</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="mt-4 flex justify-end">
+                <button
+                  onClick={handleAssignRoute}
+                  disabled={assigning || !assignmentDate || !assignmentDriverId || !assignmentRouteId}
+                  className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-700 disabled:bg-slate-300 flex items-center gap-2"
+                >
+                  {assigning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  {assigning ? 'Asignando...' : 'Asignar Ruta'}
+                </button>
+              </div>
+            </div>
+
+            <div className="glass-card p-6">
+              <h2 className="mb-4 text-lg font-semibold text-slate-900">Asignaciones Recientes</h2>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm text-slate-600">
+                  <thead className="bg-slate-50 text-xs uppercase text-slate-700">
+                    <tr>
+                      <th className="px-4 py-3">Fecha</th>
+                      <th className="px-4 py-3">Ruta</th>
+                      <th className="px-4 py-3">Zona</th>
+                      <th className="px-4 py-3">Chofer</th>
+                      <th className="px-4 py-3">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {assignedRoutes && assignedRoutes.length > 0 ? (
+                      assignedRoutes.map(ar => (
+                        <tr key={ar.id} className="border-b border-slate-100 hover:bg-slate-50">
+                          <td className="px-4 py-3 font-medium text-slate-900">
+                            {new Date(ar.date).toLocaleDateString('es-ES', { timeZone: 'UTC' })}
+                          </td>
+                          <td className="px-4 py-3">{ar.route.name}</td>
+                          <td className="px-4 py-3">{ar.route.zone.name}</td>
+                          <td className="px-4 py-3 flex items-center gap-2">
+                            <UserIcon className="h-4 w-4 text-slate-400" />
+                            {ar.driver.name}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className={`rounded-full px-2 py-1 text-xs font-medium ${
+                              ar.status === 'PENDING' ? 'bg-amber-100 text-amber-700' :
+                              ar.status === 'COMPLETED' ? 'bg-green-100 text-green-700' :
+                              'bg-blue-100 text-blue-700'
+                            }`}>
+                              {ar.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                          No hay asignaciones registradas
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
 
         {showZoneModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">

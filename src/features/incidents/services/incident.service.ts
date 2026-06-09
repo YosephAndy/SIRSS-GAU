@@ -13,11 +13,16 @@ export async function createIncidentReport(payload: IncidentReportPayload) {
   const mappedType = typeMap[payload.type] ?? IncidentType.OTHER
   const fullDescription = `Ubicación: ${payload.location}\n\n${payload.description}`
 
+  // Generar código de seguimiento único (ej: INC-ABC1234)
+  const trackingCode = `INC-${Math.random().toString(36).substring(2, 9).toUpperCase()}`
+
   return prisma.incident.create({
     data: {
       title: payload.type,
       type: mappedType,
       description: fullDescription,
+      trackingCode,
+      images: payload.imageUrl ? [payload.imageUrl] : undefined,
     },
   })
 }

@@ -16,14 +16,14 @@ type AnalyticsData = {
 }
 
 export default function AdminAnalyticsPage() {
-  const { data: routes } = useSWR('/api/routes', fetcher)
-  const { data: incidents } = useSWR('/api/incidents', fetcher)
-  const { data: zones } = useSWR('/api/zones', fetcher)
+  const { data: routes } = useSWR<any[]>('/api/routes', fetcher)
+  const { data: incidents } = useSWR<any[]>('/api/incidents', fetcher)
+  const { data: zones } = useSWR<any[]>('/api/zones', fetcher)
 
   const totalRoutes = routes?.length || 0
-  const activeRoutes = routes?.filter((r: { isActive: boolean }) => r.isActive).length || 0
+  const activeRoutes = routes?.filter((r) => r.isActive).length || 0
   const totalIncidents = incidents?.length || 0
-  const resolvedIncidents = incidents?.filter((i: { status: string }) => i.status === 'RESOLVED').length || 0
+  const resolvedIncidents = incidents?.filter((i) => i.status === 'RESOLVED').length || 0
   const totalZones = zones?.length || 0
   const efficiency = totalIncidents > 0 ? Math.round((resolvedIncidents / totalIncidents) * 100) : 0
 
