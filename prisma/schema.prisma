@@ -80,19 +80,85 @@ model CitizenProfile {
   incidents Incident[]
 }
 
-// Nuevo modelo plano (Dataset)
-model Dataset {
-  id             Int     @id @default(autoincrement())
-  zona           String
-  turno          String
-  dias           String
-  orden          Int
-  punto_salida   String
-  punto_llegada  String
-  hora_salida    String
-  hora_llegada   String
-  campaneo       Int
-  observaciones  String?
+enum Shift {
+  MANANA
+  TARDE
+  NOCHE
+  DOMINGO
+}
+
+enum RouteType {
+  NORMAL
+  REPECHAJE
+  FURGON
+  TURNO_DOMINICAL
+  TURNO_NOCHE
+}
+
+enum Day {
+  LUNES
+  MARTES
+  MIERCOLES
+  JUEVES
+  VIERNES
+  SABADO
+  DOMINGO
+}
+
+model Zone {
+  id       Int      @id @default(autoincrement())
+  name     String   @unique
+  routes   Route[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Route {
+  id       Int       @id @default(autoincrement())
+  zoneId   Int?
+  zone     Zone?     @relation(fields: [zoneId], references: [id])
+  shift    Shift
+  type     RouteType
+  schedules Schedule[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([zoneId])
+  @@index([shift])
+  @@index([type])
+}
+
+model Schedule {
+  id            Int       @id @default(autoincrement())
+  routeId       Int
+  route         Route     @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  days          Day[]
+  departureTime String?
+  arrivalTime   String?
+  zoneName      String?
+  waypoints     Waypoint[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([routeId])
+}
+
+model Waypoint {
+  id             Int       @id @default(autoincrement())
+  scheduleId     Int
+  schedule       Schedule  @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  sequence       Int
+  originPoint    String
+  destinationPoint String
+  departureTime  String?
+  arrivalTime    String?
+  hasCampanio    Boolean
+  observations   String?
+  originalId     Int
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([scheduleId])
 }
 
 // Incidencias reportadas (ciudadano o sistema)
@@ -168,14 +234,4 @@ model Alert {
   message String
   zona    String? // si es específica de zona
   sentAt  DateTime @default(now())
-}
-
-enum Day {
-  LUNES
-  MARTES
-  MIERCOLES
-  JUEVES
-  VIERNES
-  SABADO
-  DOMINGO
 }

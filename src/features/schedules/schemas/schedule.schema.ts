@@ -11,15 +11,6 @@ export const scheduleFormSchema = z.object({
   hora_llegada: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Formato de hora inválido (HH:MM)'),
   campaneo: z.coerce.number().int().min(0).max(1, 'El campaneo debe ser 0 o 1'),
   observaciones: z.string().optional().nullable(),
-}).refine((data) => {
-  const [startHour, startMin] = data.hora_salida.split(':').map(Number)
-  const [endHour, endMin] = data.hora_llegada.split(':').map(Number)
-  const startTotalMinutes = startHour * 60 + startMin
-  const endTotalMinutes = endHour * 60 + endMin
-  return endTotalMinutes > startTotalMinutes || data.hora_llegada === '00:00'
-}, {
-  message: 'La hora de llegada debe ser posterior a la hora de salida',
-  path: ['hora_llegada'],
 })
 
 export type ScheduleFormValues = z.infer<typeof scheduleFormSchema>

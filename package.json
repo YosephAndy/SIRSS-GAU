@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed:schedules": "npx tsx prisma/seed-schedules.ts"
+    "seed:schedules": "npx tsx prisma/seed-schedules.ts",
+    "seed:normalized": "npx tsx prisma/seed-normalized.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",

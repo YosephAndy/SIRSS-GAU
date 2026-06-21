@@ -6,7 +6,7 @@ import { Metadata } from 'next'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Gestión de Dataset | Panel Admin',
+  title: 'Gestión de Rutas | Panel Admin',
 }
 
 export default async function AdminSchedulesPage() {

@@ -13,18 +13,39 @@ export async function createScheduleAction(data: z.infer<typeof scheduleFormSche
       return { success: false, message: 'No autorizado. Se requieren permisos de administrador.' }
     }
 
-    // Validate request data
     const validatedData = scheduleFormSchema.parse(data)
 
-    const schedule = await createSchedule(validatedData)
+    const daysArray = validatedData.dias.split(',').map(d => d.trim().toUpperCase())
+
+    const shiftMap: Record<string, string> = {
+      'MAÑANA': 'MANANA',
+      'MANANA': 'MANANA',
+      'TARDE': 'TARDE',
+      'NOCHE': 'NOCHE',
+      'DOMINGO': 'DOMINGO',
+    }
+    const shift = shiftMap[validatedData.turno.toUpperCase()] || 'MANANA'
+
+    const waypoint = await createSchedule({
+      zoneName: validatedData.zona,
+      shift,
+      routeType: 'NORMAL',
+      days: daysArray,
+      originPoint: validatedData.punto_salida,
+      destinationPoint: validatedData.punto_llegada,
+      departureTime: validatedData.hora_salida,
+      arrivalTime: validatedData.hora_llegada,
+      hasCampanio: validatedData.campaneo === 1,
+      observations: validatedData.observaciones,
+    })
 
     revalidatePath('/admin/schedules')
     revalidatePath('/schedules')
 
     return {
       success: true,
-      message: 'Registro añadido exitosamente al dataset.',
-      data: schedule,
+      message: 'Registro añadido exitosamente.',
+      data: waypoint,
     }
   } catch (error) {
     console.error('[CREATE_SCHEDULE_ACTION_ERROR]:', error)
@@ -83,8 +104,18 @@ export async function updateScheduleAction(id: number, data: z.infer<typeof sche
     }
 
     const validatedData = scheduleFormSchema.parse(data)
+    const daysArray = validatedData.dias.split(',').map(d => d.trim().toUpperCase())
 
-    const schedule = await updateSchedule(id, validatedData)
+    const waypoint = await updateSchedule(id, {
+      zoneName: validatedData.zona,
+      days: daysArray,
+      originPoint: validatedData.punto_salida,
+      destinationPoint: validatedData.punto_llegada,
+      departureTime: validatedData.hora_salida,
+      arrivalTime: validatedData.hora_llegada,
+      hasCampanio: validatedData.campaneo === 1,
+      observations: validatedData.observaciones,
+    })
 
     revalidatePath('/admin/schedules')
     revalidatePath('/schedules')
@@ -92,7 +123,7 @@ export async function updateScheduleAction(id: number, data: z.infer<typeof sche
     return {
       success: true,
       message: 'Registro actualizado exitosamente.',
-      data: schedule,
+      data: waypoint,
     }
   } catch (error) {
     console.error('[UPDATE_SCHEDULE_ACTION_ERROR]:', error)

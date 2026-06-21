@@ -6,27 +6,14 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { PlusCircle, Trash2, MapPin, X, AlertCircle, CheckCircle2, Edit2, List } from 'lucide-react'
 import { scheduleFormSchema, type ScheduleFormValues } from '../schemas/schedule.schema'
 import { createScheduleAction, deleteScheduleAction, updateScheduleAction } from '../actions/schedule.actions'
-
-type Dataset = {
-  id: number
-  zona: string
-  turno: string
-  dias: string
-  orden: number
-  punto_salida: string
-  punto_llegada: string
-  hora_salida: string
-  hora_llegada: string
-  campaneo: number
-  observaciones: string | null
-}
+import type { FlatSchedule } from '../services/schedule.service'
 
 interface AdminSchedulesClientProps {
-  initialDataset: Dataset[]
+  initialDataset: FlatSchedule[]
 }
 
 export function AdminSchedulesClient({ initialDataset }: AdminSchedulesClientProps) {
-  const [dataset, setDataset] = useState<Dataset[]>(initialDataset)
+  const [dataset, setDataset] = useState<FlatSchedule[]>(initialDataset)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [filterZone, setFilterZone] = useState<string>('')
   const [isPending, startTransition] = useTransition()
@@ -52,19 +39,19 @@ export function AdminSchedulesClient({ initialDataset }: AdminSchedulesClientPro
   const onSubmit = async (data: ScheduleFormValues) => {
     setServerMessage(null)
     startTransition(async () => {
-      let result;
+      let result
       if (editingId) {
-        result = await updateScheduleAction(editingId, data);
+        result = await updateScheduleAction(editingId, data)
       } else {
-        result = await createScheduleAction(data);
+        result = await createScheduleAction(data)
       }
 
       if (result.success && result.data) {
         if (editingId) {
-          setDataset((prev) => prev.map((s) => s.id === editingId ? result.data as Dataset : s))
+          setDataset((prev) => prev.map((s) => s.id === editingId ? result.data as FlatSchedule : s))
           setServerMessage({ type: 'success', text: result.message || 'Registro actualizado exitosamente.' })
         } else {
-          setDataset((prev) => [...prev, result.data as Dataset])
+          setDataset((prev) => [...prev, result.data as FlatSchedule])
           setServerMessage({ type: 'success', text: result.message || 'Registro añadido exitosamente.' })
         }
         reset()
@@ -79,19 +66,19 @@ export function AdminSchedulesClient({ initialDataset }: AdminSchedulesClientPro
     })
   }
 
-  const handleEdit = (row: Dataset) => {
+  const handleEdit = (row: FlatSchedule) => {
     setEditingId(row.id)
     reset({
-      zona: row.zona,
-      turno: row.turno,
-      dias: row.dias,
-      orden: row.orden,
-      punto_salida: row.punto_salida,
-      punto_llegada: row.punto_llegada,
-      hora_salida: row.hora_salida,
-      hora_llegada: row.hora_llegada,
-      campaneo: row.campaneo,
-      observaciones: row.observaciones,
+      zona: row.zoneName || '',
+      turno: row.shift,
+      dias: row.days.join(', '),
+      orden: row.sequence,
+      punto_salida: row.originPoint,
+      punto_llegada: row.destinationPoint,
+      hora_salida: row.waypointDepartureTime || '06:00',
+      hora_llegada: row.waypointArrivalTime || '06:30',
+      campaneo: row.hasCampanio ? 1 : 0,
+      observaciones: row.observations,
     })
     setIsModalOpen(true)
     setServerMessage(null)
@@ -111,7 +98,7 @@ export function AdminSchedulesClient({ initialDataset }: AdminSchedulesClientPro
   }
 
   const filteredDataset = filterZone
-    ? dataset.filter((s) => s.zona.toLowerCase().includes(filterZone.toLowerCase()))
+    ? dataset.filter((s) => s.zoneName?.toLowerCase().includes(filterZone.toLowerCase()))
     : dataset
 
   return (
@@ -119,8 +106,8 @@ export function AdminSchedulesClient({ initialDataset }: AdminSchedulesClientPro
       <div className="bg-white border-b border-slate-200 px-6 py-5">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">Gestión de Dataset</h1>
-            <p className="text-slate-500 text-sm mt-0.5">Administra los registros planos de horarios y rutas</p>
+            <h1 className="text-2xl font-bold text-slate-800">Gestión de Rutas</h1>
+            <p className="text-slate-500 text-sm mt-0.5">Administra las rutas y horarios de recolección</p>
           </div>
           <button
             id="add-schedule-btn"
@@ -128,7 +115,7 @@ export function AdminSchedulesClient({ initialDataset }: AdminSchedulesClientPro
             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-xl transition-colors text-sm shadow-sm"
           >
             <PlusCircle size={18} />
-            Nuevo Registro
+            Nueva Ruta
           </button>
         </div>
       </div>
@@ -136,13 +123,13 @@ export function AdminSchedulesClient({ initialDataset }: AdminSchedulesClientPro
       <div className="max-w-6xl mx-auto px-6 py-8">
         <div className="grid grid-cols-2 sm:grid-cols-2 gap-4 mb-8">
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-            <p className="text-sm text-slate-500 font-medium">Total Registros</p>
+            <p className="text-sm text-slate-500 font-medium">Total Waypoints</p>
             <p className="text-3xl font-bold text-slate-800 mt-1">{dataset.length}</p>
           </div>
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
             <p className="text-sm text-slate-500 font-medium">Zonas Únicas</p>
             <p className="text-3xl font-bold text-blue-600 mt-1">
-              {new Set(dataset.map((s) => s.zona)).size}
+              {new Set(dataset.map((s) => s.zoneName).filter(Boolean)).size}
             </p>
           </div>
         </div>
@@ -190,15 +177,15 @@ export function AdminSchedulesClient({ initialDataset }: AdminSchedulesClientPro
                 filteredDataset.map((row) => (
                   <tr key={row.id} className="border-b border-slate-100 hover:bg-slate-50 text-sm text-slate-700 transition-colors">
                     <td className="py-3 px-4">{row.id}</td>
-                    <td className="py-3 px-4 font-medium">{row.zona}</td>
-                    <td className="py-3 px-4">{row.turno}</td>
-                    <td className="py-3 px-4 text-xs">{row.dias}</td>
-                    <td className="py-3 px-4">{row.orden}</td>
-                    <td className="py-3 px-4 max-w-xs truncate" title={`${row.punto_salida} -> ${row.punto_llegada}`}>
-                      {row.punto_salida} → {row.punto_llegada}
+                    <td className="py-3 px-4 font-medium">{row.zoneName || 'N/A'}</td>
+                    <td className="py-3 px-4">{row.shift}</td>
+                    <td className="py-3 px-4 text-xs">{row.days.join(', ')}</td>
+                    <td className="py-3 px-4">{row.sequence}</td>
+                    <td className="py-3 px-4 max-w-xs truncate" title={`${row.originPoint} -> ${row.destinationPoint}`}>
+                      {row.originPoint} → {row.destinationPoint}
                     </td>
-                    <td className="py-3 px-4 font-mono">{row.hora_salida} - {row.hora_llegada}</td>
-                    <td className="py-3 px-4 text-center">{row.campaneo === 1 ? 'Sí' : 'No'}</td>
+                    <td className="py-3 px-4 font-mono">{row.waypointDepartureTime || '-'} - {row.waypointArrivalTime || '-'}</td>
+                    <td className="py-3 px-4 text-center">{row.hasCampanio ? 'Sí' : 'No'}</td>
                     <td className="py-3 px-4">
                       <div className="flex justify-end gap-2">
                         <button
@@ -235,7 +222,7 @@ export function AdminSchedulesClient({ initialDataset }: AdminSchedulesClientPro
                   <List size={20} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-slate-800">{editingId ? 'Editar Registro' : 'Nuevo Registro'}</h2>
+                  <h2 className="text-lg font-bold text-slate-800">{editingId ? 'Editar Ruta' : 'Nueva Ruta'}</h2>
                 </div>
               </div>
               <button
