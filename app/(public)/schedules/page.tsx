@@ -2,20 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { Clock, Calendar, Search, X } from 'lucide-react'
-
-type Dataset = {
-  id: number
-  zona: string
-  turno: string
-  dias: string
-  orden: number
-  punto_salida: string
-  punto_llegada: string
-  hora_salida: string
-  hora_llegada: string
-  campaneo: number
-  observaciones: string | null
-}
+import type { FlatSchedule } from '@/features/schedules/services/schedule.service'
 
 const DAY_ORDER = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO']
 
@@ -29,7 +16,7 @@ const ZONE_COLORS = [
 ]
 
 export default function SchedulesPage() {
-  const [schedules, setSchedules] = useState<Dataset[]>([])
+  const [schedules, setSchedules] = useState<FlatSchedule[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -73,8 +60,8 @@ export default function SchedulesPage() {
     }
   }
 
-  const schedulesByZone = schedules.reduce<Record<string, Dataset[]>>((acc, s) => {
-    const zoneName = s.zona || 'Sin Zona'
+  const schedulesByZone = schedules.reduce<Record<string, FlatSchedule[]>>((acc, s) => {
+    const zoneName = s.zoneName || 'Sin Zona'
     if (!acc[zoneName]) acc[zoneName] = []
     acc[zoneName].push(s)
     return acc
@@ -94,8 +81,7 @@ export default function SchedulesPage() {
 
   const collectionDayIndices = new Set<number>()
   schedules.forEach(s => {
-    const splitDays = s.dias.split(',').map(d => d.trim().toUpperCase())
-    splitDays.forEach(d => {
+    s.days.forEach(d => {
       const idx = DAY_ORDER.indexOf(d)
       if (idx !== -1) collectionDayIndices.add(idx)
     })
@@ -170,10 +156,10 @@ export default function SchedulesPage() {
                     <div className="max-h-64 overflow-y-auto pr-2 text-sm text-slate-600 space-y-2">
                       {zoneSchedules.map((schedule) => (
                         <div key={schedule.id} className="p-2 bg-slate-50 rounded-lg">
-                          <div className="font-medium text-slate-700 mb-1">{schedule.dias} ({schedule.turno})</div>
+                          <div className="font-medium text-slate-700 mb-1">{schedule.days.join(', ')} ({schedule.shift})</div>
                           <div className="text-xs flex justify-between">
-                            <span>{schedule.punto_salida} ➔ {schedule.punto_llegada}</span>
-                            <span className="font-mono text-slate-500">{schedule.hora_salida} - {schedule.hora_llegada}</span>
+                            <span>{schedule.originPoint} ➔ {schedule.destinationPoint}</span>
+                            <span className="font-mono text-slate-500">{schedule.waypointDepartureTime || '-'} - {schedule.waypointArrivalTime || '-'}</span>
                           </div>
                         </div>
                       ))}

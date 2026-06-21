@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/prisma'
+import { getAllSchedules, getSchedulesByZone } from '@/features/schedules/services/schedule.service'
 
 export async function GET(request: NextRequest) {
   try {
@@ -8,31 +8,22 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('search')
 
     if (zonaParam) {
-      const schedules = await prisma.dataset.findMany({
-        where: { zona: zonaParam },
-        orderBy: { id: 'asc' },
-      })
+      const schedules = await getSchedulesByZone(zonaParam)
       return NextResponse.json(schedules)
     }
 
     if (search) {
-      const schedules = await prisma.dataset.findMany({
-        where: {
-          OR: [
-            { zona: { contains: search, mode: 'insensitive' } },
-            { punto_salida: { contains: search, mode: 'insensitive' } },
-            { punto_llegada: { contains: search, mode: 'insensitive' } },
-            { observaciones: { contains: search, mode: 'insensitive' } },
-          ],
-        },
-        orderBy: { id: 'asc' },
-      })
-      return NextResponse.json(schedules)
+      const allSchedules = await getAllSchedules()
+      const filtered = allSchedules.filter(s =>
+        s.zoneName?.toLowerCase().includes(search.toLowerCase()) ||
+        s.originPoint.toLowerCase().includes(search.toLowerCase()) ||
+        s.destinationPoint.toLowerCase().includes(search.toLowerCase()) ||
+        s.observations?.toLowerCase().includes(search.toLowerCase())
+      )
+      return NextResponse.json(filtered)
     }
 
-    const schedules = await prisma.dataset.findMany({
-      orderBy: { id: 'asc' },
-    })
+    const schedules = await getAllSchedules()
     return NextResponse.json(schedules)
   } catch (error) {
     console.error('Error en GET /api/schedules:', error)
