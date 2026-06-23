@@ -48,6 +48,34 @@ const formatTime = (timeStr: string | null | undefined) => {
 export default function SchedulesPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [activeSearch, setActiveSearch] = useState('')
+  const [showSuggestions, setShowSuggestions] = useState(false)
+
+  // Obtener TODOS los horarios solo una vez para generar las sugerencias de autocompletado
+  const { data: allSchedules = [] } = useSWR<FlatSchedule[]>('/api/schedules', fetcher, {
+    revalidateOnFocus: false,
+    revalidateIfStale: false
+  })
+
+  // Generar el diccionario de sugerencias únicas (Zonas, Inicios y Destinos de las Zonas 1 al 5)
+  const suggestionsPool = React.useMemo(() => {
+    const pool = new Set<string>()
+    allSchedules.forEach(s => {
+      const zName = s.zoneName || ''
+      if (/^ZONA\s*0?[1-5]$/i.test(zName)) {
+        if (zName) pool.add(zName)
+        if (s.originPoint) pool.add(s.originPoint)
+        if (s.destinationPoint) pool.add(s.destinationPoint)
+      }
+    })
+    return Array.from(pool).sort()
+  }, [allSchedules])
+
+  // Filtrar sugerencias en base a lo que el usuario escribe
+  const filteredSuggestions = React.useMemo(() => {
+    if (searchQuery.trim().length === 0) return []
+    const q = searchQuery.toLowerCase()
+    return suggestionsPool.filter(item => item.toLowerCase().includes(q)).slice(0, 6) // mostrar máximo 6
+  }, [searchQuery, suggestionsPool])
 
   // SWR maneja el fetching, el estado de carga, errores y el polling automáticamente
   // Si activeSearch está vacío, pasa 'null' para que SWR no haga la petición (Estado Inicial)
@@ -63,12 +91,14 @@ export default function SchedulesPage() {
   const handleSearch = () => {
     if (searchQuery.trim().length > 0) {
       setActiveSearch(searchQuery.trim())
+      setShowSuggestions(false)
     }
   }
 
   const handleClearSearch = () => {
     setSearchQuery('')
     setActiveSearch('')
+    setShowSuggestions(false)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -112,8 +142,8 @@ export default function SchedulesPage() {
   return (
     <div className="min-h-screen bg-[#f8fafc] font-sans pb-20">
       {/* Hero Section */}
-      <div className="bg-white border-b border-slate-200 pt-12 pb-16 px-4 relative shadow-sm">
-        <div className="max-w-[1200px] mx-auto relative z-10 text-center">
+      <div className="bg-white border-b border-slate-200 pt-12 pb-16 px-4 relative shadow-sm z-30">
+        <div className="max-w-[1200px] mx-auto relative z-30 text-center">
           <h1 className="text-3xl md:text-4xl font-extrabold text-slate-800 mb-4 tracking-tight">
             Horarios de <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-500">Recolección</span>
           </h1>
@@ -121,31 +151,61 @@ export default function SchedulesPage() {
             Consulta los días y horas de recolección de residuos en tu zona para mantener nuestra ciudad limpia y ordenada.
           </p>
 
-          {/* Search Bar - Green Theme */}
-          <div className="max-w-2xl mx-auto bg-white p-2 rounded-2xl shadow-md shadow-emerald-500/5 border border-slate-200 flex items-center transition-all focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/10">
-            <div className="pl-4 pr-2 text-emerald-500">
-              <Search size={22} />
-            </div>
-            <input
-              type="text"
-              placeholder="Ingresa tu calle, barrio o punto de referencia..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={handleKeyDown}
-              className="flex-1 bg-transparent text-slate-800 placeholder:text-slate-400 outline-none text-base px-2"
-            />
-            {searchQuery && (
-              <button onClick={handleClearSearch} className="p-2 text-slate-400 hover:text-emerald-600 transition-colors">
-                <X size={20} />
+          {/* Search Bar - Green Theme with Autocomplete */}
+          <div className="max-w-2xl mx-auto relative">
+            <div className="bg-white p-2 rounded-2xl shadow-md shadow-emerald-500/5 border border-slate-200 flex items-center transition-all focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/20 hover:shadow-lg hover:shadow-emerald-500/10">
+              <div className="pl-4 pr-2 text-emerald-500">
+                <Search size={22} />
+              </div>
+              <input
+                type="text"
+                placeholder="Ingresa tu calle, barrio o punto de referencia..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value)
+                  setShowSuggestions(true)
+                }}
+                onFocus={() => setShowSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+                onKeyDown={handleKeyDown}
+                className="flex-1 bg-transparent text-slate-800 placeholder:text-slate-400 outline-none text-base px-2"
+              />
+              {searchQuery && (
+                <button onClick={handleClearSearch} className="p-2 text-slate-400 hover:text-emerald-600 transition-colors">
+                  <X size={20} />
+                </button>
+              )}
+              <button
+                onClick={handleSearch}
+                disabled={searchQuery.trim().length === 0}
+                className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shadow-md shadow-emerald-600/20 active:scale-95"
+              >
+                Buscar
               </button>
+            </div>
+
+            {/* Suggestions Dropdown */}
+            {showSuggestions && filteredSuggestions.length > 0 && (
+              <div className="absolute top-full left-0 right-0 mt-3 bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden z-50 text-left animate-in fade-in slide-in-from-top-2 duration-200">
+                <ul className="py-2">
+                  {filteredSuggestions.map((suggestion, idx) => (
+                    <li key={idx}>
+                      <button
+                        className="w-full text-left px-5 py-3 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 font-medium transition-colors flex items-center gap-3"
+                        onClick={() => {
+                          setSearchQuery(suggestion)
+                          setActiveSearch(suggestion)
+                          setShowSuggestions(false)
+                        }}
+                      >
+                        <MapPin size={16} className="text-emerald-400 shrink-0" />
+                        <span className="truncate">{suggestion}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
-            <button
-              onClick={handleSearch}
-              disabled={searchQuery.trim().length === 0}
-              className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shadow-md shadow-emerald-600/20 active:scale-95"
-            >
-              Buscar
-            </button>
           </div>
         </div>
       </div>
