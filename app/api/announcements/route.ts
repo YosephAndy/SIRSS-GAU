@@ -6,9 +6,18 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const activeOnly = searchParams.get("active") === "true";
+    const now = new Date();
 
     const announcements = await prisma.announcement.findMany({
-      where: activeOnly ? { isActive: true } : undefined,
+      where: activeOnly
+        ? {
+            isActive: true,
+            OR: [
+              { expiresAt: null },
+              { expiresAt: { gt: now } },
+            ],
+          }
+        : undefined,
       orderBy: { createdAt: "desc" },
     });
 
