@@ -28,7 +28,9 @@ export async function createAnnouncementAction(data: z.infer<typeof announcement
     });
 
     revalidatePath('/announcements');
+    revalidatePath('/(public)/announcements');
     revalidatePath('/dashboard/announcements');
+    revalidatePath('/citizen');
 
     return {
       success: true,
