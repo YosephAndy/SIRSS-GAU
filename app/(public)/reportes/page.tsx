@@ -8,23 +8,26 @@ export const metadata: Metadata = {
 
 export default function IncidentReportPublicPage() {
   return (
-    <main className="min-h-screen bg-[#f8fafc] pt-24 pb-20 selection:bg-[#bbf7d0]">
-      <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
-        <section className="mb-12">
-          <div className="rounded-[3rem] bg-white p-8 sm:p-12 shadow-2xl shadow-slate-200/40 border border-slate-100">
-            <div className="max-w-3xl mx-auto text-center">
-              <p className="text-sm uppercase tracking-[0.4em] text-[#2563eb] font-semibold mb-4">Reporte Ciudadano</p>
-              <h1 className="text-4xl sm:text-5xl font-extrabold text-slate-900 mb-4">Reporta una incidencia en tu barrio</h1>
-              <p className="text-slate-600 text-lg leading-relaxed">
-                Completa el formulario para informar sobre problemas de limpieza, contenedores llenos, interrupciones en rutas o cualquier novedad que ayude a mejorar el servicio.
-              </p>
+    <main className="min-h-screen bg-[#0f172a] selection:bg-[#bbf7d0]">
+      <div className="fixed inset-0 bg-slate-950/30 backdrop-blur-sm" />
+      <div className="relative min-h-screen">
+        <div className="flex min-h-screen items-center justify-center px-4 py-6 sm:px-6">
+          <div className="w-full max-w-[1240px]">
+            <div className="rounded-[3rem] bg-white shadow-2xl shadow-slate-900/20 border border-slate-200 overflow-hidden">
+              <div className="bg-slate-950 px-8 py-8 sm:px-12 sm:py-10 text-center text-white">
+                <p className="text-sm uppercase tracking-[0.4em] text-cyan-300 font-semibold mb-4">Reporte Ciudadano</p>
+                <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">Reporta una incidencia en tu barrio</h1>
+                <p className="mx-auto max-w-3xl text-slate-300 text-lg leading-relaxed">
+                  Completa el formulario para informar sobre problemas de limpieza, contenedores llenos, interrupciones en rutas o cualquier novedad que ayude a mejorar el servicio.
+                </p>
+              </div>
+
+              <div className="bg-[#f8fafc] p-6 sm:p-8 lg:p-10">
+                <PublicIncidentReportForm />
+              </div>
             </div>
           </div>
-        </section>
-
-        <section>
-          <PublicIncidentReportForm />
-        </section>
+        </div>
       </div>
     </main>
   )

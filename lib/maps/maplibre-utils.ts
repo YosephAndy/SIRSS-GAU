@@ -4,7 +4,30 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 export const MAP_CENTER = { lat: -13.5250, lng: -71.9700 }
 export const MAP_ZOOM = 13
 
-export const OSM_STYLE = 'https://basemaps.cartocdn.com/glpositron-gl-style/style.json'
+const DEFAULT_STYLE: maplibregl.Style = {
+  version: 8,
+  sources: {
+    osm: {
+      type: 'raster',
+      tiles: [
+        'https://a.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      ],
+      tileSize: 256,
+      attribution: '© OpenStreetMap contributors',
+    },
+  },
+  layers: [
+    {
+      id: 'osm-tiles',
+      type: 'raster',
+      source: 'osm',
+      minzoom: 0,
+      maxzoom: 19,
+    },
+  ],
+}
 
 export function createMap(
   container: HTMLElement,
@@ -12,7 +35,7 @@ export function createMap(
 ): maplibregl.Map {
   return new maplibregl.Map({
     container,
-    style: OSM_STYLE,
+    style: DEFAULT_STYLE,
     center: [MAP_CENTER.lng, MAP_CENTER.lat],
     zoom: MAP_ZOOM,
     attributionControl: false,
