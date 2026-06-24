@@ -1,8 +1,14 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
+import useSWR from 'swr'
 import { Clock, Calendar, Search, X, MapPin, Map } from 'lucide-react'
 import type { FlatSchedule } from '@/features/schedules/services/schedule.service'
+
+const fetcher = (url: string) => fetch(url).then((res) => {
+  if (!res.ok) throw new Error('Error al cargar los horarios')
+  return res.json()
+})
 
 const DAY_ORDER = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO']
 
@@ -40,36 +46,19 @@ const formatTime = (timeStr: string | null | undefined) => {
 }
 
 export default function SchedulesPage() {
-  const [schedules, setSchedules] = useState<FlatSchedule[]>([])
-  const [loading, setLoading] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [activeSearch, setActiveSearch] = useState('')
-  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (activeSearch.trim().length > 0) {
-      fetchSchedules(activeSearch)
-    } else {
-      setSchedules([])
+  // SWR maneja el fetching, el estado de carga, errores y el polling automáticamente
+  // Si activeSearch está vacío, pasa 'null' para que SWR no haga la petición (Estado Inicial)
+  const { data: schedules = [], error, isLoading: loading } = useSWR<FlatSchedule[]>(
+    activeSearch.trim().length > 0 ? `/api/schedules?search=${encodeURIComponent(activeSearch.trim())}` : null,
+    fetcher,
+    { 
+      refreshInterval: 15000, // Polling cada 15 segundos para "tiempo real"
+      revalidateOnFocus: true // Refrescar si el usuario cambia de pestaña y vuelve
     }
-  }, [activeSearch])
-
-  const fetchSchedules = async (query: string) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const url = `/api/schedules?search=${encodeURIComponent(query.trim())}`
-      const response = await fetch(url)
-      if (!response.ok) throw new Error('Error al cargar los horarios')
-      const data = await response.json()
-      setSchedules(data)
-    } catch (err) {
-      console.error(err)
-      setError('No se pudieron cargar los horarios. Intenta de nuevo más tarde.')
-    } finally {
-      setLoading(false)
-    }
-  }
+  )
 
   const handleSearch = () => {
     if (searchQuery.trim().length > 0) {
