@@ -26,8 +26,8 @@ model User {
   emailVerified DateTime?
   image         String?
   password      String? // solo si no usa OAuth
-  roleId        Int
-  role          Role      @relation(fields: [roleId], references: [id])
+  roleId        Int?
+  role          Role?     @relation(fields: [roleId], references: [id])
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

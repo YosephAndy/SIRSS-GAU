@@ -20,14 +20,26 @@ export const userRepository = {
     }) as Promise<User | null>
   },
 
-  async create(data: CreateUserInput): Promise<User> {
-    // Buscar el rol ADMIN que creaste
-    const adminRole = await prisma.role.findUnique({
-      where: { name: 'ADMIN' },
-    })
+async create(data: CreateUserInput): Promise<User> {
+    let roleId: number | undefined
 
-    if (!adminRole) {
-      throw new Error('El rol ADMIN no existe en la base de datos. Créalo en Prisma Studio primero.')
+    if (data.roleName) {
+      const requestedRole = data.roleName.toUpperCase()
+      const validRoles = ['ADMIN', 'DRIVER', 'CITIZEN'] as const
+
+      if (!validRoles.includes(requestedRole as typeof validRoles[number])) {
+        throw new Error(
+          `El rol "${data.roleName}" no es válido. Usa ADMIN, DRIVER o CITIZEN.`
+        )
+      }
+
+      const role = await prisma.role.upsert({
+        where: { name: requestedRole },
+        update: {},
+        create: { name: requestedRole },
+      })
+
+      roleId = role.id
     }
 
     return prisma.user.create({
@@ -35,10 +47,10 @@ export const userRepository = {
         name: data.name ?? '',
         email: data.email,
         password: data.password,
-        roleId: adminRole.id, // Asignamos el rol ADMIN por defecto
+        roleId: roleId,
       },
     }) as Promise<User>
-  },
+},
 
   async update(
     id: string,

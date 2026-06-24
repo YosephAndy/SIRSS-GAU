@@ -21,7 +21,12 @@ type IncidentResponse = ApiResponse<IncidentData>
 export async function GET(req: NextRequest): Promise<NextResponse> {
   try {
     const session = await getServerSession(authOptions)
-    if (!session || session.user?.role?.toUpperCase() !== 'ADMIN') {
+    if (!session) {
+      return new NextResponse('No autorizado', { status: 401 })
+    }
+
+    const userRole = session.user?.role?.toUpperCase()
+    if (userRole !== 'ADMIN' && userRole !== 'DRIVER') {
       return new NextResponse('No autorizado', { status: 401 })
     }
 
