@@ -56,10 +56,23 @@ export default function SchedulesPage() {
     revalidateIfStale: false
   })
 
+  // Datos estáticos de fallback para cuando la BD no tenga datos cargados aún
+  const STATIC_SUGGESTIONS = [
+    'ZONA 01', 'ZONA 02', 'ZONA 03', 'ZONA 04', 'ZONA 05',
+    'Av. Tupac Amaru', 'Av. Garcilaso', 'Av. El Sol', 'Av. Infancia',
+    'Calle Arcopata', 'Calle Lechugal', 'Calle Saphi', 'Calle Suecia',
+    'Jr. Tullumayo', 'Jr. Pumacurco', 'Jr. Siete Cuartones',
+    'Urb. Ttio', 'Urb. Magisterio', 'Urb. Los Sauces', 'Urb. Santa Monica',
+    'APV. Los Geranios', 'APV. Villa el Sol', 'APV. Daniel Paiva',
+    'AA.HH. Sol Naciente', 'AA.HH. Villa Hermosa',
+    'Prolongacion Av. Cultura', 'Calle Romeritos', 'Calle Ayacucho',
+  ]
+
   // Generar el diccionario de sugerencias únicas (Zonas, Inicios y Destinos de las Zonas 1 al 5)
+  // Si la BD tiene datos, los combina con el pool estático; si no, usa solo el estático
   const suggestionsPool = React.useMemo(() => {
-    const pool = new Set<string>()
-    allSchedules.forEach(s => {
+    const pool = new Set<string>(STATIC_SUGGESTIONS)
+    ;(allSchedules ?? []).forEach(s => {
       const zName = s.zoneName || ''
       if (/^ZONA\s*0?[1-5]$/i.test(zName)) {
         if (zName) pool.add(zName)
@@ -107,7 +120,9 @@ export default function SchedulesPage() {
     }
   }
 
-  const schedulesByZone = schedules.reduce<Record<string, FlatSchedule[]>>((acc, s) => {
+  const schedulesSafe = schedules ?? []
+
+  const schedulesByZone = schedulesSafe.reduce<Record<string, FlatSchedule[]>>((acc, s) => {
     const zoneName = s.zoneName || 'Sin Zona'
     
     if (!/^ZONA\s*0?[1-5]$/i.test(zoneName)) {
@@ -131,8 +146,8 @@ export default function SchedulesPage() {
   const todayDate = today.getDate()
 
   const collectionDayIndices = new Set<number>()
-  schedules.forEach(s => {
-    s.days.forEach(d => {
+  schedulesSafe.forEach(s => {
+    s.days?.forEach(d => {
       const idx = DAY_ORDER.indexOf(d)
       if (idx !== -1) collectionDayIndices.add(idx)
     })
