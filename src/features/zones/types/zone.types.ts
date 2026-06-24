@@ -1,3 +1,7 @@
-import type { Zone } from '@/app/generated/prisma/client'
-
-export type ZoneRecord = Pick<Zone, 'id' | 'name' | 'geometry'>
+export type ZoneRecord = {
+  id: number
+  name: string
+  geometry?: unknown
+  description?: string
+  color?: string
+}

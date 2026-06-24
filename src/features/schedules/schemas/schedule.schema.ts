@@ -1,19 +1,16 @@
-import * as z from 'zod'
-import { Day } from '@/app/generated/prisma/client'
+import { z } from 'zod'
 
-export const createScheduleSchema = z.object({
-  zoneId: z.number().int().positive('ZoneId debe ser un numero positivo'),
-  day: z.enum(['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO']),
-  startTime: z.string().regex(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/, 'Usa formato HH:MM'),
-  endTime: z.string().regex(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/, 'Usa formato HH:MM'),
-  referenceStreet: z.string().optional(),
-  referencePoint: z.string().optional(),
-  serviceLabel: z.string().optional(),
-  mapLat: z.number().min(-90).max(90).optional(),
-  mapLng: z.number().min(-180).max(180).optional(),
+export const scheduleFormSchema = z.object({
+  zona: z.string().min(1, 'La zona es obligatoria'),
+  turno: z.string().min(1, 'El turno es obligatorio'),
+  dias: z.string().min(1, 'Los días son obligatorios'),
+  orden: z.coerce.number().int().min(1, 'El orden debe ser mayor a 0'),
+  punto_salida: z.string().min(1, 'El punto de salida es obligatorio'),
+  punto_llegada: z.string().min(1, 'El punto de llegada es obligatorio'),
+  hora_salida: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Formato de hora inválido (HH:MM)'),
+  hora_llegada: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Formato de hora inválido (HH:MM)'),
+  campaneo: z.coerce.number().int().min(0).max(1, 'El campaneo debe ser 0 o 1'),
+  observaciones: z.string().optional().nullable(),
 })
 
-export const updateScheduleSchema = createScheduleSchema.partial()
-
-export type CreateScheduleInput = z.infer<typeof createScheduleSchema>
-export type UpdateScheduleInput = z.infer<typeof updateScheduleSchema>
+export type ScheduleFormValues = z.infer<typeof scheduleFormSchema>

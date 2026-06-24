@@ -3,8 +3,8 @@
 import dotenv from "dotenv"
 import { defineConfig } from "prisma/config"
 
-// Load environment variables from .env
-dotenv.config({ path: ".env" })
+// Load environment variables from .env (ignored silently inside Docker where env vars come from the container)
+dotenv.config({ path: ".env", override: false })
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -13,6 +13,6 @@ export default defineConfig({
     seed: "npx tsx prisma/seed.ts",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    url: process.env["DATABASE_URL"] ?? "",
   },
 });

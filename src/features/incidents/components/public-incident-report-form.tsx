@@ -213,18 +213,6 @@ export function PublicIncidentReportForm() {
     setIsSubmitting(true)
 
     try {
-      const formData = new FormData()
-      formData.append('type', type)
-      formData.append('location', location)
-      formData.append('description', description)
-      if (selectedCoords) {
-        formData.append('latitude', String(selectedCoords.lat))
-        formData.append('longitude', String(selectedCoords.lng))
-      }
-      if (selectedFile) {
-        formData.append('photo', selectedFile)
-      }
-
       const response = await fetch('/api/incidents', {
         method: 'POST',
         body: formData,

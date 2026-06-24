@@ -1,99 +1,142 @@
 'use server'
 
-import { prisma } from '@/lib/prisma'
-import { createScheduleSchema, updateScheduleSchema } from '../schemas/schedule.schema'
 import { revalidatePath } from 'next/cache'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/app/api/auth/[...nextauth]/route'
-import * as z from 'zod'
+import { z } from 'zod'
+import { getSession, isAdmin } from '@/lib/auth'
+import { createSchedule, deleteSchedule, updateSchedule } from '../services/schedule.service'
+import { scheduleFormSchema } from '../schemas/schedule.schema'
 
-export async function createScheduleAction(data: z.infer<typeof createScheduleSchema>) {
+export async function createScheduleAction(data: z.infer<typeof scheduleFormSchema>) {
   try {
-    const session = await getServerSession(authOptions)
-    if (!session || session.user?.role?.toUpperCase() !== 'ADMIN') {
-      return { success: false, message: 'No tienes permisos para realizar esta accion' }
+    const session = await getSession()
+    if (!session || !isAdmin(session)) {
+      return { success: false, message: 'No autorizado. Se requieren permisos de administrador.' }
     }
 
-    const validated = createScheduleSchema.parse(data)
+    const validatedData = scheduleFormSchema.parse(data)
 
-    const schedule = await prisma.schedule.create({
-      data: {
-        zoneId: validated.zoneId,
-        day: validated.day,
-        startTime: validated.startTime,
-        endTime: validated.endTime,
-        referenceStreet: validated.referenceStreet,
-        referencePoint: validated.referencePoint,
-        serviceLabel: validated.serviceLabel,
-        mapLat: validated.mapLat,
-        mapLng: validated.mapLng,
-      },
+    const daysArray = validatedData.dias.split(',').map(d => d.trim().toUpperCase())
+
+    const shiftMap: Record<string, string> = {
+      'MAÑANA': 'MANANA',
+      'MANANA': 'MANANA',
+      'TARDE': 'TARDE',
+      'NOCHE': 'NOCHE',
+      'DOMINGO': 'DOMINGO',
+    }
+    const shift = shiftMap[validatedData.turno.toUpperCase()] || 'MANANA'
+
+    const waypoint = await createSchedule({
+      zoneName: validatedData.zona,
+      shift,
+      routeType: 'NORMAL',
+      days: daysArray,
+      originPoint: validatedData.punto_salida,
+      destinationPoint: validatedData.punto_llegada,
+      departureTime: validatedData.hora_salida,
+      arrivalTime: validatedData.hora_llegada,
+      hasCampanio: validatedData.campaneo === 1,
+      observations: validatedData.observaciones,
     })
 
-    revalidatePath('/api/schedules')
-    revalidatePath('/dashboard/schedules')
+    revalidatePath('/admin/schedules')
+    revalidatePath('/schedules')
 
-    return { success: true, message: 'Horario creado exitosamente', data: schedule }
+    return {
+      success: true,
+      message: 'Registro añadido exitosamente.',
+      data: waypoint,
+    }
   } catch (error) {
-    console.error('[CREATE_SCHEDULE_ACTION]', error)
+    console.error('[CREATE_SCHEDULE_ACTION_ERROR]:', error)
     if (error instanceof z.ZodError) {
-      return { success: false, message: 'Datos de formulario invalidos', fieldErrors: error.issues }
+      return {
+        success: false,
+        message: 'Datos de formulario inválidos.',
+        fieldErrors: error.issues,
+      }
     }
-    return { success: false, message: 'Error interno del servidor' }
-  }
-}
-
-export async function updateScheduleAction(id: number, data: z.infer<typeof updateScheduleSchema>) {
-  try {
-    const session = await getServerSession(authOptions)
-    if (!session || session.user?.role?.toUpperCase() !== 'ADMIN') {
-      return { success: false, message: 'No tienes permisos para realizar esta accion' }
+    return {
+      success: false,
+      message: 'Ocurrió un error inesperado al registrar los datos.',
     }
-
-    const validated = updateScheduleSchema.parse(data)
-
-    const schedule = await prisma.schedule.update({
-      where: { id },
-      data: {
-        day: validated.day,
-        startTime: validated.startTime,
-        endTime: validated.endTime,
-        referenceStreet: validated.referenceStreet,
-        referencePoint: validated.referencePoint,
-        serviceLabel: validated.serviceLabel,
-        mapLat: validated.mapLat,
-        mapLng: validated.mapLng,
-      },
-    })
-
-    revalidatePath('/api/schedules')
-    revalidatePath('/dashboard/schedules')
-
-    return { success: true, message: 'Horario actualizado exitosamente', data: schedule }
-  } catch (error) {
-    console.error('[UPDATE_SCHEDULE_ACTION]', error)
-    if (error instanceof z.ZodError) {
-      return { success: false, message: 'Datos de formulario invalidos', fieldErrors: error.issues }
-    }
-    return { success: false, message: 'Error interno del servidor' }
   }
 }
 
 export async function deleteScheduleAction(id: number) {
   try {
-    const session = await getServerSession(authOptions)
-    if (!session || session.user?.role?.toUpperCase() !== 'ADMIN') {
-      return { success: false, message: 'No tienes permisos para realizar esta accion' }
+    const session = await getSession()
+    if (!session || !isAdmin(session)) {
+      return { success: false, message: 'No autorizado. Se requieren permisos de administrador.' }
     }
 
-    await prisma.schedule.delete({ where: { id } })
+    if (typeof id !== 'number' || isNaN(id)) {
+      return { success: false, message: 'ID de horario inválido.' }
+    }
 
-    revalidatePath('/api/schedules')
-    revalidatePath('/dashboard/schedules')
+    await deleteSchedule(id)
 
-    return { success: true, message: 'Horario eliminado exitosamente' }
+    revalidatePath('/admin/schedules')
+    revalidatePath('/schedules')
+
+    return {
+      success: true,
+      message: 'Registro eliminado correctamente.',
+    }
   } catch (error) {
-    console.error('[DELETE_SCHEDULE_ACTION]', error)
-    return { success: false, message: 'Error interno del servidor' }
+    console.error('[DELETE_SCHEDULE_ACTION_ERROR]:', error)
+    return {
+      success: false,
+      message: 'Ocurrió un error inesperado al eliminar el registro.',
+    }
+  }
+}
+
+export async function updateScheduleAction(id: number, data: z.infer<typeof scheduleFormSchema>) {
+  try {
+    const session = await getSession()
+    if (!session || !isAdmin(session)) {
+      return { success: false, message: 'No autorizado. Se requieren permisos de administrador.' }
+    }
+
+    if (typeof id !== 'number' || isNaN(id)) {
+      return { success: false, message: 'ID de horario inválido.' }
+    }
+
+    const validatedData = scheduleFormSchema.parse(data)
+    const daysArray = validatedData.dias.split(',').map(d => d.trim().toUpperCase())
+
+    const waypoint = await updateSchedule(id, {
+      zoneName: validatedData.zona,
+      days: daysArray,
+      originPoint: validatedData.punto_salida,
+      destinationPoint: validatedData.punto_llegada,
+      departureTime: validatedData.hora_salida,
+      arrivalTime: validatedData.hora_llegada,
+      hasCampanio: validatedData.campaneo === 1,
+      observations: validatedData.observaciones,
+    })
+
+    revalidatePath('/admin/schedules')
+    revalidatePath('/schedules')
+
+    return {
+      success: true,
+      message: 'Registro actualizado exitosamente.',
+      data: waypoint,
+    }
+  } catch (error) {
+    console.error('[UPDATE_SCHEDULE_ACTION_ERROR]:', error)
+    if (error instanceof z.ZodError) {
+      return {
+        success: false,
+        message: 'Datos de formulario inválidos.',
+        fieldErrors: error.issues,
+      }
+    }
+    return {
+      success: false,
+      message: 'Ocurrió un error inesperado al actualizar el registro.',
+    }
   }
 }

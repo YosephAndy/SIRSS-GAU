@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "seed:routes": "npx tsx prisma/seed-routes-complete.ts",
-    "seed:all": "npx tsx prisma/seed.ts && npx tsx prisma/seed-routes-complete.ts"
+    "seed:all": "npx tsx prisma/seed.ts && npx tsx prisma/seed-routes-complete.ts",
+    "seed:schedules": "npx tsx prisma/seed-schedules.ts",
+    "seed:normalized": "npx tsx prisma/seed-normalized.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",

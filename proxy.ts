@@ -1,49 +1,38 @@
-import { withAuth } from 'next-auth/middleware'
 import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+import { getToken } from 'next-auth/jwt'
 
-type TokenWithRole = {
-  role?: string
-  user?: {
-    role?: string
+/**
+ * Proxy (formerly middleware) to protect dashboard routes.
+ * - Redirects unauthenticated users to `/login` with a callbackUrl.
+ * - Prevents users with role `CITIZEN` from accessing `/dashboard` subroutes.
+ */
+export async function proxy(req: NextRequest) {
+  const { pathname } = req.nextUrl
+
+  // Only run on /dashboard and its subpaths
+  if (!pathname.startsWith('/dashboard')) return NextResponse.next()
+
+  // Try to get next-auth token (works in edge proxy)
+  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
+
+  // If no session/token, redirect to login with callbackUrl
+  if (!token) {
+    const loginUrl = new URL('/login', req.url)
+    loginUrl.searchParams.set('callbackUrl', req.nextUrl.pathname)
+    return NextResponse.redirect(loginUrl)
   }
+
+  const role = (token as Record<string, unknown>).role as string | undefined
+
+  // Block citizens from accessing dashboard admin areas
+  if (role === 'CITIZEN') {
+    return NextResponse.redirect(new URL('/', req.url))
+  }
+
+  return NextResponse.next()
 }
 
-export default withAuth(
-  function middleware(req) {
-    const token = req.nextauth?.token as TokenWithRole | undefined
-    const pathname = req.nextUrl.pathname
-    const rawRole = token?.role || token?.user?.role
-    const userRole = rawRole?.toUpperCase()
-
-    if (pathname.startsWith('/admin') && userRole !== 'ADMIN') {
-      return NextResponse.redirect(new URL('/login', req.url))
-    }
-
-    if (pathname.startsWith('/driver') && userRole !== 'DRIVER' && userRole !== 'ADMIN') {
-      return NextResponse.redirect(new URL('/login', req.url))
-    }
-
-    if (pathname.startsWith('/citizen') && userRole !== 'CITIZEN' && userRole !== 'ADMIN') {
-      return NextResponse.redirect(new URL('/login', req.url))
-    }
-
-    return NextResponse.next()
-  },
-  {
-    pages: {
-      signIn: '/login',
-    },
-    callbacks: {
-      authorized: ({ token }) => !!token,
-    },
-  }
-)
-
 export const config = {
-  matcher: [
-    '/admin/:path*',
-    '/driver/:path*',
-    '/citizen/:path*',
-    '/api/protected/:path*',
-  ],
+  matcher: ['/dashboard/:path*'],
 }

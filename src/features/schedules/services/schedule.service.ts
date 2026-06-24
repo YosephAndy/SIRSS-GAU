@@ -1,111 +1,302 @@
-import { Day } from '@/app/generated/prisma/client'
-import type { ScheduleWithZone } from '@/features/schedules/types/schedule.types'
 import { prisma } from '@/lib/prisma'
 
-const sampleZone = {
-  id: 999,
-  name: 'Wanchaq',
-  geometry: {
-    type: 'Point',
-    coordinates: [-71.978, -13.52],
-  },
+export type FlatSchedule = {
+  id: number
+  zoneId: number | null
+  zoneName: string | null
+  routeId: number
+  shift: string
+  routeType: string
+  scheduleId: number
+  days: string[]
+  departureTime: string | null
+  arrivalTime: string | null
+  waypointId: number
+  sequence: number
+  originPoint: string
+  destinationPoint: string
+  waypointDepartureTime: string | null
+  waypointArrivalTime: string | null
+  hasCampanio: boolean
+  observations: string | null
+  originalId: number
 }
 
-export const sampleSchedules: ScheduleWithZone[] = [
-  {
-    id: 9001,
-    zoneId: sampleZone.id,
-    day: Day.LUNES,
-    shift: 'MANANA',
-    startTime: '06:30',
-    endTime: '07:10',
-    createdAt: new Date('2026-05-21T08:00:00.000Z'),
-    zone: sampleZone,
-    referenceStreet: 'Av. de la Cultura',
-    referencePoint: 'Tramo Coliseo Cerrado - UNSAAC',
-    serviceLabel: 'Recojo matutino',
-    mapLat: -13.5212,
-    mapLng: -71.9634,
+function waypointToFlatSchedule(
+  waypoint: {
+    id: number
+    scheduleId: number
+    sequence: number
+    originPoint: string
+    destinationPoint: string
+    departureTime: string | null
+    arrivalTime: string | null
+    hasCampanio: boolean
+    observations: string | null
+    originalId: number
   },
-  {
-    id: 9002,
-    zoneId: sampleZone.id,
-    day: Day.MARTES,
-    shift: 'MANANA',
-    startTime: '07:15',
-    endTime: '07:50',
-    createdAt: new Date('2026-05-21T08:00:00.000Z'),
-    zone: sampleZone,
-    referenceStreet: 'Av. Garcilaso',
-    referencePoint: 'Tramo Estacion Wanchaq - Av. La Cultura',
-    serviceLabel: 'Paso por avenida principal',
-    mapLat: -13.5258,
-    mapLng: -71.9722,
-  },
-  {
-    id: 9003,
-    zoneId: sampleZone.id,
-    day: Day.MIERCOLES,
-    shift: 'MANANA',
-    startTime: '08:00',
-    endTime: '08:40',
-    createdAt: new Date('2026-05-21T08:00:00.000Z'),
-    zone: sampleZone,
-    referenceStreet: 'Av. Huayruropata',
-    referencePoint: 'Tramo mercado - parque principal',
-    serviceLabel: 'Recojo en zona comercial',
-    mapLat: -13.5276,
-    mapLng: -71.9667,
-  },
-  {
-    id: 9004,
-    zoneId: sampleZone.id,
-    day: Day.JUEVES,
-    shift: 'MANANA',
-    startTime: '09:00',
-    endTime: '09:35',
-    createdAt: new Date('2026-05-21T08:00:00.000Z'),
-    zone: sampleZone,
-    referenceStreet: 'Jr. Tullumayo',
-    referencePoint: 'Calles interiores hacia el centro de Wanchaq',
-    serviceLabel: 'Recojo en calles interiores',
-    mapLat: -13.5226,
-    mapLng: -71.9747,
-  },
-  {
-    id: 9005,
-    zoneId: sampleZone.id,
-    day: Day.VIERNES,
-    shift: 'TARDE',
-    startTime: '18:00',
-    endTime: '18:40',
-    createdAt: new Date('2026-05-21T08:00:00.000Z'),
-    zone: sampleZone,
-    referenceStreet: 'Av. Los Incas',
-    referencePoint: 'Tramo residencial cercano a colegios',
-    serviceLabel: 'Recojo vespertino',
-    mapLat: -13.5314,
-    mapLng: -71.9589,
-  },
-]
+  schedule: {
+    id: number
+    days: string[]
+    departureTime: string | null
+    arrivalTime: string | null
+    route: {
+      id: number
+      zoneId: number | null
+      shift: string
+      type: string
+      zone: { name: string } | null
+    }
+  }
+): FlatSchedule {
+  return {
+    id: waypoint.id,
+    zoneId: schedule.route.zoneId,
+    zoneName: schedule.route.zone?.name || null,
+    routeId: schedule.route.id,
+    shift: schedule.route.shift,
+    routeType: schedule.route.type,
+    scheduleId: schedule.id,
+    days: schedule.days,
+    departureTime: schedule.departureTime,
+    arrivalTime: schedule.arrivalTime,
+    waypointId: waypoint.id,
+    sequence: waypoint.sequence,
+    originPoint: waypoint.originPoint,
+    destinationPoint: waypoint.destinationPoint,
+    waypointDepartureTime: waypoint.departureTime,
+    waypointArrivalTime: waypoint.arrivalTime,
+    hasCampanio: waypoint.hasCampanio,
+    observations: waypoint.observations,
+    originalId: waypoint.originalId,
+  }
+}
 
-export async function getAllSchedules(): Promise<ScheduleWithZone[]> {
+export async function getAllSchedules(): Promise<FlatSchedule[]> {
   const schedules = await prisma.schedule.findMany({
     include: {
-      zone: {
-        select: {
-          id: true,
-          name: true,
-          geometry: true,
+      route: {
+        include: {
+          zone: true,
+        },
+      },
+      waypoints: {
+        orderBy: { sequence: 'asc' },
+      },
+    },
+    orderBy: { id: 'asc' },
+  })
+
+  const flatSchedules: FlatSchedule[] = []
+
+  for (const schedule of schedules) {
+    for (const waypoint of schedule.waypoints) {
+      flatSchedules.push(waypointToFlatSchedule(waypoint, schedule))
+    }
+  }
+
+  return flatSchedules
+}
+
+export async function getSchedulesByZone(zoneName: string): Promise<FlatSchedule[]> {
+  const schedules = await prisma.schedule.findMany({
+    where: {
+      route: {
+        zone: {
+          name: zoneName,
         },
       },
     },
-    orderBy: [
-      { zoneId: 'asc' },
-      { day: 'asc' },
-      { startTime: 'asc' },
-    ],
+    include: {
+      route: {
+        include: {
+          zone: true,
+        },
+      },
+      waypoints: {
+        orderBy: { sequence: 'asc' },
+      },
+    },
   })
 
-  return schedules.length > 0 ? schedules : sampleSchedules
+  const flatSchedules: FlatSchedule[] = []
+
+  for (const schedule of schedules) {
+    for (const waypoint of schedule.waypoints) {
+      flatSchedules.push(waypointToFlatSchedule(waypoint, schedule))
+    }
+  }
+
+  return flatSchedules
+}
+
+export async function createSchedule(data: {
+  zoneId?: number | null
+  zoneName?: string
+  shift: string
+  routeType: string
+  days: string[]
+  originPoint: string
+  destinationPoint: string
+  departureTime: string
+  arrivalTime: string
+  hasCampanio: boolean
+  observations?: string | null
+}): Promise<FlatSchedule> {
+  let zone = data.zoneId
+    ? await prisma.zone.findUnique({ where: { id: data.zoneId } })
+    : data.zoneName
+    ? await prisma.zone.findUnique({ where: { name: data.zoneName } })
+    : null
+
+  if (!zone && data.zoneName) {
+    zone = await prisma.zone.create({
+      data: { name: data.zoneName },
+    })
+  }
+
+  const route = await prisma.route.create({
+    data: {
+      zoneId: zone?.id || null,
+      shift: data.shift as 'MANANA' | 'TARDE' | 'NOCHE' | 'DOMINGO',
+      type: data.routeType as 'NORMAL' | 'REPECHAJE' | 'FURGON' | 'TURNO_DOMINICAL' | 'TURNO_NOCHE',
+    },
+  })
+
+  const schedule = await prisma.schedule.create({
+    data: {
+      routeId: route.id,
+      days: data.days as ('LUNES' | 'MARTES' | 'MIERCOLES' | 'JUEVES' | 'VIERNES' | 'SABADO' | 'DOMINGO')[],
+      departureTime: data.departureTime,
+      arrivalTime: data.arrivalTime,
+    },
+  })
+
+  const waypoint = await prisma.waypoint.create({
+    data: {
+      scheduleId: schedule.id,
+      sequence: 1,
+      originPoint: data.originPoint,
+      destinationPoint: data.destinationPoint,
+      departureTime: data.departureTime,
+      arrivalTime: data.arrivalTime,
+      hasCampanio: data.hasCampanio,
+      observations: data.observations,
+      originalId: 0,
+    },
+  })
+
+  const fullSchedule = await prisma.schedule.findUnique({
+    where: { id: schedule.id },
+    include: {
+      route: {
+        include: {
+          zone: true,
+        },
+      },
+      waypoints: {
+        where: { id: waypoint.id },
+      },
+    },
+  })
+
+  return waypointToFlatSchedule(waypoint, fullSchedule!)
+}
+
+export async function deleteSchedule(id: number) {
+  return prisma.waypoint.delete({
+    where: { id },
+  })
+}
+
+export async function updateSchedule(id: number, data: {
+  zoneName?: string
+  shift?: string
+  routeType?: string
+  days?: string[]
+  originPoint?: string
+  destinationPoint?: string
+  departureTime?: string
+  arrivalTime?: string
+  hasCampanio?: boolean
+  observations?: string | null
+}): Promise<FlatSchedule> {
+  const waypoint = await prisma.waypoint.findUnique({
+    where: { id },
+    include: {
+      schedule: {
+        include: { route: { include: { zone: true } } },
+      },
+    },
+  })
+
+  if (!waypoint) {
+    throw new Error('Waypoint no encontrado')
+  }
+
+  if (data.zoneName) {
+    let zone = await prisma.zone.findUnique({ where: { name: data.zoneName } })
+    if (!zone) {
+      zone = await prisma.zone.create({ data: { name: data.zoneName } })
+    }
+    await prisma.route.update({
+      where: { id: waypoint.schedule.routeId },
+      data: { zoneId: zone.id },
+    })
+  }
+
+  if (data.shift || data.routeType) {
+    await prisma.route.update({
+      where: { id: waypoint.schedule.routeId },
+      data: {
+        shift: data.shift as 'MANANA' | 'TARDE' | 'NOCHE' | 'DOMINGO' | undefined,
+        type: data.routeType as 'NORMAL' | 'REPECHAJE' | 'FURGON' | 'TURNO_DOMINICAL' | 'TURNO_NOCHE' | undefined,
+      },
+    })
+  }
+
+  if (data.days) {
+    await prisma.schedule.update({
+      where: { id: waypoint.scheduleId },
+      data: {
+        days: data.days as ('LUNES' | 'MARTES' | 'MIERCOLES' | 'JUEVES' | 'VIERNES' | 'SABADO' | 'DOMINGO')[],
+        departureTime: data.departureTime || undefined,
+        arrivalTime: data.arrivalTime || undefined,
+      },
+    })
+  }
+
+  const updatedWaypoint = await prisma.waypoint.update({
+    where: { id },
+    data: {
+      originPoint: data.originPoint || undefined,
+      destinationPoint: data.destinationPoint || undefined,
+      departureTime: data.departureTime || undefined,
+      arrivalTime: data.arrivalTime || undefined,
+      hasCampanio: data.hasCampanio !== undefined ? data.hasCampanio : undefined,
+      observations: data.observations !== undefined ? data.observations : undefined,
+    },
+  })
+
+  const fullSchedule = await prisma.schedule.findUnique({
+    where: { id: waypoint.scheduleId },
+    include: {
+      route: {
+        include: {
+          zone: true,
+        },
+      },
+      waypoints: {
+        where: { id: updatedWaypoint.id },
+      },
+    },
+  })
+
+  return waypointToFlatSchedule(updatedWaypoint, fullSchedule!)
+}
+
+export async function getAllZones() {
+  return prisma.zone.findMany({
+    orderBy: { name: 'asc' },
+  })
 }
