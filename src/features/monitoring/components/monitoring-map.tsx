@@ -6,8 +6,7 @@ import { fetcher } from '@/lib/utils/fetcher'
 import { Map, Search, Loader2, AlertCircle } from 'lucide-react'
 import type { ZoneRecord } from '@/features/zones/types/zone.types'
 import type { ScheduleWithZone } from '@/features/schedules/types/schedule.types'
-import { StreetSearchResults } from './street-search-results'
-import type { FlatSchedule } from '@/features/schedules/services/schedule.service'
+
 export default function MonitoringMap() {
   const [zoneId, setZoneId] = useState<string>('')
   const [streetQuery, setStreetQuery] = useState<string>('')
@@ -21,7 +20,7 @@ export default function MonitoringMap() {
     return p.toString() ? `?${p.toString()}` : ''
   }, [zoneId, streetQuery])
 
-  const { data: schedules, isLoading: schedulesLoading, error: schedulesError } = useSWR<FlatSchedule[]>(
+  const { data: schedules, isLoading: schedulesLoading, error: schedulesError } = useSWR<ScheduleWithZone[]>(
     `/api/schedules${params}`,
     fetcher
   )
@@ -29,8 +28,6 @@ export default function MonitoringMap() {
   const selectedZone = zones?.find((z: ZoneRecord) => String(z.id) === zoneId)
   const hasSelection = !!zoneId || !!streetQuery.trim()
   const noData = hasSelection && !schedulesLoading && (!schedules || schedules.length === 0)
-
-  // Solo mostrar resultados de calle cuando hay búsqueda por calle sin zona seleccionada
   const showStreetResults = !!streetQuery.trim() && !zoneId
 
   if (zonesError || schedulesError) {
@@ -88,15 +85,39 @@ export default function MonitoringMap() {
       )}
 
       {/* Resultados de búsqueda por calle — SIRSS-32 */}
-      {showStreetResults && (
-        <StreetSearchResults
-          results={schedules ?? []}
-          query={streetQuery}
-          isLoading={schedulesLoading}
-        />
+      {showStreetResults && !schedulesLoading && schedules && schedules.length > 0 && (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-slate-500">
+            {schedules.length} resultado{schedules.length !== 1 ? 's' : ''} para{' '}
+            <strong>&quot;{streetQuery}&quot;</strong>
+          </p>
+          {schedules.map((s) => (
+            <div
+              key={s.id}
+              className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-semibold text-slate-800">
+                  {s.referenceStreet ?? 'Sin calle'}
+                </span>
+                <span className="text-xs px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-100">
+                  {s.zone?.name ?? 'Sin zona'}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-3 text-xs text-slate-500 mt-2">
+                <span>{s.day}</span>
+                <span>{s.startTime} - {s.endTime}</span>
+                <span>{s.shift}</span>
+              </div>
+              {s.referencePoint && (
+                <p className="mt-2 text-xs text-slate-400 italic">{s.referencePoint}</p>
+              )}
+            </div>
+          ))}
+        </div>
       )}
 
-      {/* Aviso sin datos solo cuando hay zona seleccionada */}
+      {/* Aviso sin datos */}
       {noData && !showStreetResults && (
         <div className="flex items-center gap-3 px-5 py-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-sm">
           <AlertCircle size={18} className="shrink-0" />
@@ -107,7 +128,18 @@ export default function MonitoringMap() {
         </div>
       )}
 
-      {/* Área del mapa — solo cuando hay zona seleccionada */}
+      {/* Criterio 3 — sin resultados de calle */}
+      {showStreetResults && !schedulesLoading && (!schedules || schedules.length === 0) && (
+        <div className="flex items-center gap-3 px-5 py-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-sm">
+          <AlertCircle size={18} className="shrink-0" />
+          <span>
+            No se encontraron resultados para <strong>&quot;{streetQuery}&quot;</strong>.
+            Intenta con otro nombre de calle.
+          </span>
+        </div>
+      )}
+
+      {/* Área del mapa */}
       {!showStreetResults && (
         <div className="bg-white rounded-[2rem] p-6 border border-slate-200 shadow-sm h-[520px] relative overflow-hidden">
           {schedulesLoading && hasSelection && (
@@ -122,10 +154,12 @@ export default function MonitoringMap() {
               {selectedZone ? (
                 <>
                   <h3 className="text-2xl font-bold text-slate-800">{selectedZone.name}</h3>
-                  <p className="text-slate-500 max-w-xl mt-1">{selectedZone.description || 'Zona seleccionada'}</p>
+                  <p className="text-slate-500 max-w-xl mt-1">Zona seleccionada</p>
                 </>
               ) : (
-                <p className="text-lg text-slate-400">Selecciona una zona o busca una calle para ver información en el mapa.</p>
+                <p className="text-lg text-slate-400">
+                  Selecciona una zona o busca una calle para ver información en el mapa.
+                </p>
               )}
             </div>
           </div>
@@ -135,13 +169,6 @@ export default function MonitoringMap() {
             {selectedZone ? (
               <div className="mt-2 text-sm text-slate-700 space-y-2">
                 <div>Nombre: <strong>{selectedZone.name}</strong></div>
-                <div className="flex items-center gap-2">
-                  Color:
-                  <span
-                    className="inline-block w-4 h-4 rounded-sm border border-slate-200"
-                    style={{ backgroundColor: selectedZone.color || '#86efac' }}
-                  />
-                </div>
                 <div>
                   Horarios encontrados:{' '}
                   <strong>{schedulesLoading ? '...' : (schedules?.length ?? 0)}</strong>

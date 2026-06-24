@@ -1,6 +1,6 @@
 import React from 'react'
 import { Clock, MapPin, Calendar, Truck, AlertCircle } from 'lucide-react'
-import type { FlatSchedule } from '@/features/schedules/services/schedule.service'
+import type { ScheduleWithZone } from '@/features/schedules/types/schedule.types'
 
 const DAY_LABELS: Record<string, string> = {
   LUNES: 'Lun',
@@ -19,16 +19,8 @@ const SHIFT_LABELS: Record<string, string> = {
   DOMINGO: 'Domingo',
 }
 
-const ROUTE_LABELS: Record<string, string> = {
-  NORMAL: 'Normal',
-  REPECHAJE: 'Repechaje',
-  FURGON: 'Furgón',
-  TURNO_DOMINICAL: 'Turno Dominical',
-  TURNO_NOCHE: 'Turno Noche',
-}
-
 interface Props {
-  results: FlatSchedule[]
+  results: ScheduleWithZone[]
   query: string
   isLoading: boolean
 }
@@ -37,7 +29,6 @@ export function StreetSearchResults({ results, query, isLoading }: Props) {
   if (!query.trim()) return null
   if (isLoading) return null
 
-  // Criterio 3 — sin resultados
   if (results.length === 0) {
     return (
       <div className="flex items-center gap-3 px-5 py-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-sm">
@@ -62,47 +53,42 @@ export function StreetSearchResults({ results, query, isLoading }: Props) {
           key={s.id}
           className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow"
         >
-          {/* Zona y tipo */}
+          {/* Zona y turno */}
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <MapPin size={16} className="text-sky-500" />
-              <span className="font-semibold text-slate-800">{s.zoneName ?? 'Sin zona'}</span>
+              <span className="font-semibold text-slate-800">{s.zone?.name ?? 'Sin zona'}</span>
             </div>
             <span className="text-xs px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-100 font-medium">
-              {ROUTE_LABELS[s.routeType] ?? s.routeType}
+              {SHIFT_LABELS[s.shift] ?? s.shift}
             </span>
           </div>
 
-          {/* Origen → Destino */}
+          {/* Calle y punto de referencia */}
           <div className="text-sm text-slate-600 mb-3">
-            <span className="font-medium text-slate-700">{s.originPoint}</span>
-            <span className="mx-2 text-slate-400">→</span>
-            <span className="font-medium text-slate-700">{s.destinationPoint}</span>
+            <span className="font-medium text-slate-700">{s.referenceStreet ?? 'Sin calle'}</span>
+            {s.referencePoint && (
+              <span className="text-slate-400 ml-2">— {s.referencePoint}</span>
+            )}
           </div>
 
-          {/* Días, horario y turno */}
+          {/* Día y horario */}
           <div className="flex flex-wrap gap-3 text-xs text-slate-500">
             <div className="flex items-center gap-1">
               <Calendar size={13} />
-              <span>{s.days.map(d => DAY_LABELS[d] ?? d).join(' · ')}</span>
+              <span>{DAY_LABELS[s.day] ?? s.day}</span>
             </div>
             <div className="flex items-center gap-1">
               <Clock size={13} />
-              <span>
-                {s.waypointDepartureTime ?? s.departureTime ?? '—'} -{' '}
-                {s.waypointArrivalTime ?? s.arrivalTime ?? '—'}
-              </span>
+              <span>{s.startTime} - {s.endTime}</span>
             </div>
-            <div className="flex items-center gap-1">
-              <Truck size={13} />
-              <span>{SHIFT_LABELS[s.shift] ?? s.shift}</span>
-            </div>
+            {s.serviceLabel && (
+              <div className="flex items-center gap-1">
+                <Truck size={13} />
+                <span>{s.serviceLabel}</span>
+              </div>
+            )}
           </div>
-
-          {/* Observaciones */}
-          {s.observations && (
-            <p className="mt-3 text-xs text-slate-400 italic">{s.observations}</p>
-          )}
         </div>
       ))}
     </div>

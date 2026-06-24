@@ -7,36 +7,35 @@ const createRouteSchema = z.object({
   zoneId: z.number().int().positive(),
   description: z.string().optional(),
   isActive: z.boolean().default(true),
-  shift: z.enum(['MANANA', 'TARDE', 'FURGON']).optional(),
-  days: z.array(z.enum(['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'])).optional(),
-  startTime: z.string().optional(),
-  endTime: z.string().optional(),
 })
 
-export async function GET(req: Request) {
+export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(req.url)
+    const { searchParams } = new URL(request.url)
     const zoneId = searchParams.get('zoneId')
-    const activeOnly = searchParams.get('active') === 'true'
-
-    const where: Record<string, unknown> = {}
-    if (zoneId) where.zoneId = parseInt(zoneId)
-    if (activeOnly) where.isActive = true
 
     const routes = await prisma.route.findMany({
-      where,
+      where: zoneId ? { zoneId: Number(zoneId) } : undefined,
       include: {
-        zone: { select: { id: true, name: true } },
+        zone: true,
         waypoints: {
           orderBy: { order: 'asc' },
         },
+        assignments: true,
       },
-      orderBy: { name: 'asc' },
+      orderBy: { id: 'asc' },
     })
+
+    if (zoneId && routes.length === 0) {
+      return NextResponse.json(
+        { message: 'No hay rutas disponibles para esta zona' },
+        { status: 404 }
+      )
+    }
 
     return NextResponse.json(routes)
   } catch (error) {
-    console.error('[API_ROUTES_GET]', error)
+    console.error('Error en GET /api/routes:', error)
     return new NextResponse('Internal Error', { status: 500 })
   }
 }
@@ -54,26 +53,10 @@ export async function POST(req: NextRequest) {
         isActive: data.isActive,
       },
       include: {
-        zone: { select: { id: true, name: true } },
-        waypoints: {
-          orderBy: { order: 'asc' },
-        },
+        zone: true,
+        waypoints: true,
       },
     })
-
-    if (data.days && data.days.length > 0 && data.shift && data.startTime) {
-      for (const day of data.days) {
-        await prisma.schedule.create({
-          data: {
-            zoneId: data.zoneId,
-            day: day as 'LUNES' | 'MARTES' | 'MIERCOLES' | 'JUEVES' | 'VIERNES' | 'SABADO' | 'DOMINGO',
-            shift: data.shift,
-            startTime: data.startTime,
-            endTime: data.endTime || '23:59',
-          },
-        })
-      }
-    }
 
     return NextResponse.json({ success: true, data: route }, { status: 201 })
   } catch (error) {

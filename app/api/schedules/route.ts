@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getAllSchedules, getSchedulesByZone } from '@/features/schedules/services/schedule.service'
+import { getAllSchedules } from '@/features/schedules/services/schedule.service'
 
 export async function GET(request: NextRequest) {
   try {
@@ -8,33 +8,33 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('search')
     const streetName = searchParams.get('streetName')
 
+    const allSchedules = await getAllSchedules()
+
     if (zonaParam) {
-      const schedules = await getSchedulesByZone(zonaParam)
-      return NextResponse.json(schedules)
-    }
-    if (streetName) {
-      const allSchedules = await getAllSchedules()
-      const term = streetName.toLowerCase().trim()
-      const filtered = allSchedules.filter(s =>
-        s.originPoint.toLowerCase().includes(term) ||
-        s.destinationPoint.toLowerCase().includes(term) ||
-        s.observations?.toLowerCase().includes(term))
+      const filtered = allSchedules.filter(s => String(s.zoneId) === zonaParam)
       return NextResponse.json(filtered)
     }
 
-    if (search) {
-      const allSchedules = await getAllSchedules()
+    if (streetName) {
+      const term = streetName.toLowerCase().trim()
       const filtered = allSchedules.filter(s =>
-        s.zoneName?.toLowerCase().includes(search.toLowerCase()) ||
-        s.originPoint.toLowerCase().includes(search.toLowerCase()) ||
-        s.destinationPoint.toLowerCase().includes(search.toLowerCase()) ||
-        s.observations?.toLowerCase().includes(search.toLowerCase())
+        s.referenceStreet?.toLowerCase().includes(term) ||
+        s.referencePoint?.toLowerCase().includes(term)
       )
       return NextResponse.json(filtered)
     }
 
-    const schedules = await getAllSchedules()
-    return NextResponse.json(schedules)
+    if (search) {
+      const term = search.toLowerCase()
+      const filtered = allSchedules.filter(s =>
+        s.zone?.name.toLowerCase().includes(term) ||
+        s.referenceStreet?.toLowerCase().includes(term) ||
+        s.referencePoint?.toLowerCase().includes(term)
+      )
+      return NextResponse.json(filtered)
+    }
+
+    return NextResponse.json(allSchedules)
   } catch (error) {
     console.error('Error en GET /api/schedules:', error)
     return new NextResponse('Internal Error', { status: 500 })
