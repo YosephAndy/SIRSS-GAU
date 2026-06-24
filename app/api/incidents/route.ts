@@ -39,6 +39,14 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       where: status ? { status } : undefined,
       include: {
         zone: { select: { id: true, name: true } },
+        images: {
+          select: {
+            id: true,
+            mimeType: true,
+            size: true,
+            createdAt: true,
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
       take: limit,
@@ -53,21 +61,58 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
 export async function POST(request: NextRequest): Promise<NextResponse<IncidentResponse | any>> {
   try {
-    const body = await request.json()
+    let body: Record<string, unknown> = {}
+    let imageBuffer: Buffer | undefined
+    let imageMimeType: string | undefined
+    let imageSize: number | undefined
 
-    // Handle driver incidents
-    if (body.driverId) {
+    const contentType = request.headers.get('content-type') || ''
+    if (contentType.includes('multipart/form-data')) {
+      const formData = await request.formData()
+      const photo = formData.get('photo')
+      const latitude = formData.get('latitude')
+      const longitude = formData.get('longitude')
+
+      body = {
+        type: formData.get('type'),
+        location: formData.get('location'),
+        description: formData.get('description'),
+        latitude: latitude ? Number(latitude) : undefined,
+        longitude: longitude ? Number(longitude) : undefined,
+      }
+
+      if (photo instanceof File) {
+        if (photo.size > 5 * 1024 * 1024) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: 'La imagen debe pesar menos de 5 MB',
+              statusCode: 400,
+            },
+            { status: 400 }
+          )
+        }
+
+        imageBuffer = Buffer.from(await photo.arrayBuffer())
+        imageMimeType = photo.type
+        imageSize = photo.size
+      }
+    } else {
+      body = await request.json()
+    }
+
+    if (typeof body.driverId === 'string') {
       const trackingCode = `INC-DRV-${Math.random().toString(36).substring(2, 9).toUpperCase()}`
       const incident = await prisma.incident.create({
         data: {
-          title: `Reporte de conductor: ${body.type}`,
-          description: body.description ?? '',
-          type: body.type, // e.g. VEHICLE_BREAKDOWN
-          driverId: body.driverId,
+          title: `Reporte de conductor: ${String(body.type)}`,
+          description: String(body.description ?? ''),
+          type: String(body.type) as any,
+          driverId: String(body.driverId),
           trackingCode,
         }
       })
-      
+
       return NextResponse.json({
         success: true,
         data: {
@@ -80,6 +125,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<IncidentR
     }
 
     const validation = incidentReportSchema.safeParse(body)
+
     if (!validation.success) {
       return NextResponse.json(
         {
@@ -91,7 +137,21 @@ export async function POST(request: NextRequest): Promise<NextResponse<IncidentR
       )
     }
 
-    const incident = await createIncidentReport(validation.data)
+    const incident = await prisma.$transaction(async (tx) => {
+      const created = await createIncidentReport(validation.data, tx)
+      if (imageBuffer && imageMimeType && imageSize !== undefined) {
+        await tx.incidentImage.create({
+          data: {
+            incidentId: created.id,
+            data: imageBuffer,
+            mimeType: imageMimeType,
+            size: imageSize,
+          },
+        })
+        console.log(`[UPLOAD] Imagen binaria guardada en BD (${imageSize} bytes)`)
+      }
+      return created
+    })
 
     return NextResponse.json({
       success: true,

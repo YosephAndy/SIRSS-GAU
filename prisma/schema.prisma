@@ -177,10 +177,21 @@ model Incident {
   driverId String?
   driver   User?   @relation("DriverIncidents", fields: [driverId], references: [id])
 
-  images     Json? // array de URLs de fotos
+  images     IncidentImage[] // imagenes binarias guardadas directamente en la BD (bytea)
   trackingCode String? @unique // código para seguimiento ciudadano (PB39)
   createdAt  DateTime  @default(now())
   resolvedAt DateTime?
+}
+
+// Foto binaria asociada a una incidencia (almacenada como bytea en PostgreSQL)
+model IncidentImage {
+  id         Int      @id @default(autoincrement())
+  incidentId Int
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  data       Bytes // contenido binario de la imagen (bytea)
+  mimeType   String // ej: image/jpeg, image/png
+  size       Int // tamaño en bytes
+  createdAt  DateTime @default(now())
 }
 
 enum IncidentType {
