@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
-import { FileText, ArrowRight, Loader2 } from 'lucide-react'
+import { FileText, Loader2 } from 'lucide-react'
 
 // Define the type matching our DB
 type Announcement = {
@@ -60,9 +60,6 @@ export default function AnnouncementsPage() {
                 </div>
                 <h4 className="font-bold text-slate-800">{news.title}</h4>
                 <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{news.content}</p>
-                <a href="#" className="text-sm font-bold text-[#2563eb] flex items-center gap-1 hover:underline mt-2">
-                  Leer más <ArrowRight size={14} />
-                </a>
               </div>
             ))}
           </div>
