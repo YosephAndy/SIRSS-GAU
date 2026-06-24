@@ -1,33 +1,23 @@
-'use client'
-
 import React from 'react'
-import dynamic from 'next/dynamic'
+import MonitoringMap from '@/features/monitoring/components/monitoring-map'
 
-const MonitoringMap = dynamic(
-  () => import('@/features/monitoring/components/monitoring-map'),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="w-full h-[600px] bg-slate-100 animate-pulse rounded-lg flex items-center justify-center">
-        <span className="text-slate-400">Cargando mapa...</span>
-      </div>
-    )
-  }
-)
+export const metadata = {
+  title: 'Monitoreo en Tiempo Real | CleanCity',
+  description: 'Monitoreo y búsqueda de rutas de recolección por calles o zonas de Cusco.',
+}
 
 export default function MonitoringPage() {
   return (
-    <main className="w-full min-h-screen py-8">
-      <div className="w-full px-4">
-        <header className="mb-6">
-          <h1 className="text-3xl font-extrabold text-slate-900">Monitoreo en Mapa</h1>
-          <p className="text-slate-600">Busca tu calle o selecciona una zona para simular la visualización en el mapa.</p>
-        </header>
-
-        <div className="h-[calc(100vh-200px)]">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-800 font-sans">
+      <div className="pt-24 pb-12 px-4">
+        <div className="max-w-[1200px] mx-auto">
+          <header className="mb-6">
+            <h1 className="text-3xl font-extrabold text-slate-900">Monitoreo en Mapa</h1>
+            <p className="text-slate-600 mt-1">Busca tu calle o selecciona una zona para simular la visualización en el mapa.</p>
+          </header>
           <MonitoringMap />
         </div>
       </div>
-    </main>
+    </div>
   )
 }

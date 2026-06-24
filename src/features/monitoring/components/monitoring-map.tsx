@@ -1,294 +1,185 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import React, { useState, useMemo } from 'react'
 import useSWR from 'swr'
-import maplibregl from 'maplibre-gl'
-import 'maplibre-gl/dist/maplibre-gl.css'
 import { fetcher } from '@/lib/utils/fetcher'
-import { Navigation, RefreshCw, MapPin, Layers, Pencil, MousePointer } from 'lucide-react'
-
-type GeoJSONFeature = {
-  type: 'Feature'
-  properties: {
-    id: number
-    name: string
-    zone?: string
-    color?: string
-    waypointsCount?: number
-    description?: string
-    routeCount?: number
-    scheduleCount?: number
-    stroke?: string
-    fill?: string
-  }
-  geometry: {
-    type: 'LineString' | 'Polygon' | 'Point'
-    coordinates: number[][] | number[]
-  }
-}
-
-type GeoJSONResponse = {
-  routes: { type: 'FeatureCollection'; features: GeoJSONFeature[] }
-  zones: { type: 'FeatureCollection'; features: GeoJSONFeature[] }
-  schedules: { type: 'FeatureCollection'; features: GeoJSONFeature[] }
-}
+import { Map, Search, Loader2, AlertCircle } from 'lucide-react'
+import type { ZoneRecord } from '@/features/zones/types/zone.types'
+import type { ScheduleWithZone } from '@/features/schedules/types/schedule.types'
 
 export default function MonitoringMap() {
-  const [activeTab, setActiveTab] = useState<'routes' | 'zones'>('routes')
-  const [drawMode, setDrawMode] = useState(false)
-  const [hiddenRouteIds, setHiddenRouteIds] = useState<number[]>([])
-  const [hiddenZoneIds, setHiddenZoneIds] = useState<number[]>([])
+  const [zoneId, setZoneId] = useState<string>('')
+  const [streetQuery, setStreetQuery] = useState<string>('')
 
-  const { data, isLoading, mutate } = useSWR<GeoJSONResponse>('/api/geojson', fetcher, {
-    refreshInterval: 30000,
-  })
+  const { data: zones, isLoading: zonesLoading, error: zonesError } = useSWR<ZoneRecord[]>('/api/zones', fetcher)
 
-  const counts = {
-    routes: data?.routes?.features?.length || 0,
-    zones: data?.zones?.features?.length || 0,
-  }
+  const params = useMemo(() => {
+    const p = new URLSearchParams()
+    if (zoneId) p.append('zoneId', zoneId)
+    if (streetQuery.trim()) p.append('streetName', streetQuery.trim())
+    return p.toString() ? `?${p.toString()}` : ''
+  }, [zoneId, streetQuery])
 
-  const routeColors = ['#3b82f6', '#22c55e', '#f97316', '#ef4444', '#8b5cf6', '#06b6d4']
-  const centerLat = -13.5250
-  const centerLng = -71.9700
+  const { data: schedules, isLoading: schedulesLoading, error: schedulesError } = useSWR<ScheduleWithZone[]>(
+    `/api/schedules${params}`,
+    fetcher
+  )
 
-  const mapContainerRef = useRef<HTMLDivElement>(null)
-  const mapRef = useRef<maplibregl.Map | null>(null)
-  const [mapLoaded, setMapLoaded] = useState(false)
+  const selectedZone = zones?.find((z: ZoneRecord) => String(z.id) === zoneId)
+  const hasSelection = !!zoneId || !!streetQuery.trim()
+  const noData = hasSelection && !schedulesLoading && (!schedules || schedules.length === 0)
+  const showStreetResults = !!streetQuery.trim() && !zoneId
 
-  useEffect(() => {
-    if (!mapContainerRef.current || mapRef.current) return
-
-    const map = new maplibregl.Map({
-      container: mapContainerRef.current,
-      center: [centerLng, centerLat],
-      zoom: 13,
-      minZoom: 10,
-      maxZoom: 18,
-      attributionControl: false,
-    })
-
-    map.addControl(new maplibregl.NavigationControl(), 'top-right')
-
-    map.addSource('osm', {
-      type: 'raster',
-      tiles: [
-        'https://a.tile.openstreetmap.org/{z}/{x}/{y}.png',
-        'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png',
-        'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png'
-      ],
-      tileSize: 256,
-      attribution: '&copy; OpenStreetMap contributors',
-      maxzoom: 18,
-    })
-
-    map.addLayer({ id: 'osm-layer', type: 'raster', source: 'osm' })
-
-    map.on('load', () => setMapLoaded(true))
-    mapRef.current = map
-
-    return () => {
-      map.remove()
-      mapRef.current = null
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!mapRef.current || !mapLoaded || !data) return
-
-    const map = mapRef.current
-    
-    const filteredRoutes = {
-      ...data.routes,
-      features: data.routes.features.filter(f => !hiddenRouteIds.includes(f.properties.id))
-    }
-    const filteredZones = {
-      ...data.zones,
-      features: data.zones.features.filter(f => !hiddenZoneIds.includes(f.properties.id))
-    }
-
-    // Routes Source & Layer
-    if (!map.getSource('routes-source')) {
-      map.addSource('routes-source', { type: 'geojson', data: filteredRoutes as any })
-      map.addLayer({
-        id: 'routes-layer',
-        type: 'line',
-        source: 'routes-source',
-        layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: {
-          'line-color': ['get', 'color'],
-          'line-width': 4,
-          'line-opacity': 0.8
-        }
-      })
-    } else {
-      (map.getSource('routes-source') as maplibregl.GeoJSONSource).setData(filteredRoutes as any)
-    }
-
-    // Zones Source & Layer
-    if (!map.getSource('zones-source')) {
-      map.addSource('zones-source', { type: 'geojson', data: filteredZones as any })
-      map.addLayer({
-        id: 'zones-fill-layer',
-        type: 'fill',
-        source: 'zones-source',
-        paint: {
-          'fill-color': ['get', 'fill'],
-          'fill-opacity': 0.5
-        }
-      })
-      map.addLayer({
-        id: 'zones-line-layer',
-        type: 'line',
-        source: 'zones-source',
-        paint: {
-          'line-color': ['get', 'stroke'],
-          'line-width': 2,
-          'line-dasharray': [2, 2]
-        }
-      })
-    } else {
-      (map.getSource('zones-source') as maplibregl.GeoJSONSource).setData(filteredZones as any)
-    }
-
-  }, [data, mapLoaded, hiddenRouteIds, hiddenZoneIds])
-
-  useEffect(() => {
-    if (!mapRef.current || !mapLoaded) return
-    const map = mapRef.current
-
-    if (activeTab === 'routes') {
-      if (map.getLayer('routes-layer')) map.setLayoutProperty('routes-layer', 'visibility', 'visible')
-      if (map.getLayer('zones-fill-layer')) map.setLayoutProperty('zones-fill-layer', 'visibility', 'none')
-      if (map.getLayer('zones-line-layer')) map.setLayoutProperty('zones-line-layer', 'visibility', 'none')
-    } else {
-      if (map.getLayer('routes-layer')) map.setLayoutProperty('routes-layer', 'visibility', 'none')
-      if (map.getLayer('zones-fill-layer')) map.setLayoutProperty('zones-fill-layer', 'visibility', 'visible')
-      if (map.getLayer('zones-line-layer')) map.setLayoutProperty('zones-line-layer', 'visibility', 'visible')
-    }
-  }, [activeTab, mapLoaded])
-
-  const handleRouteDrawn = (coordinates: [number, number][]) => {
-    console.log('Ruta dibujada:', coordinates)
-    setDrawMode(false)
-  }
-
-  const toggleRoute = (id: number) => {
-    setHiddenRouteIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])
-  }
-  const toggleZone = (id: number) => {
-    setHiddenZoneIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])
+  if (zonesError || schedulesError) {
+    return (
+      <div className="bg-red-50 text-red-700 p-6 rounded-2xl flex items-center gap-3">
+        <AlertCircle size={20} />
+        Error cargando datos del mapa. Intenta recargar la página.
+      </div>
+    )
   }
 
   return (
-    <div className="relative w-full h-full bg-slate-100">
-      <div ref={mapContainerRef} className="w-full h-full border-0" />
+    <div className="w-full max-w-[1200px] mx-auto px-4 py-8 flex flex-col gap-6">
 
-      <div className="absolute left-3 top-3 rounded-xl bg-white/95 px-4 py-3 shadow-lg z-[1000] max-w-[260px]">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center">
-              <Navigation size={14} className="text-white" />
+      {/* Buscadores */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="flex flex-col md:flex-row gap-4 items-center">
+          <div className="flex-1 relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+            <input
+              placeholder="Buscar por calle (ej. Av. Principal)"
+              className="w-full pl-12 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-sky-300 outline-none transition"
+              value={streetQuery}
+              onChange={(e) => setStreetQuery(e.target.value)}
+            />
+          </div>
+
+          <div className="w-full md:w-72 relative">
+            <Map className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+            {zonesLoading ? (
+              <div className="w-full pl-12 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-400 text-sm flex items-center gap-2">
+                <Loader2 size={16} className="animate-spin" /> Cargando zonas...
+              </div>
+            ) : (
+              <select
+                value={zoneId}
+                onChange={(e) => setZoneId(e.target.value)}
+                className="w-full pl-12 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-sky-300 outline-none appearance-none transition"
+              >
+                <option value="">Todas las zonas</option>
+                {zones?.map((z: ZoneRecord) => (
+                  <option key={z.id} value={z.id}>{z.name}</option>
+                ))}
+              </select>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Loading */}
+      {schedulesLoading && hasSelection && (
+        <div className="flex items-center gap-2 text-slate-400 text-sm">
+          <Loader2 size={16} className="animate-spin" /> Buscando...
+        </div>
+      )}
+
+      {/* Resultados de búsqueda por calle — SIRSS-32 */}
+      {showStreetResults && !schedulesLoading && schedules && schedules.length > 0 && (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-slate-500">
+            {schedules.length} resultado{schedules.length !== 1 ? 's' : ''} para{' '}
+            <strong>&quot;{streetQuery}&quot;</strong>
+          </p>
+          {schedules.map((s) => (
+            <div
+              key={s.id}
+              className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-semibold text-slate-800">
+                  {s.referenceStreet ?? 'Sin calle'}
+                </span>
+                <span className="text-xs px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-100">
+                  {s.zone?.name ?? 'Sin zona'}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-3 text-xs text-slate-500 mt-2">
+                <span>{s.day}</span>
+                <span>{s.startTime} - {s.endTime}</span>
+                <span>{s.shift}</span>
+              </div>
+              {s.referencePoint && (
+                <p className="mt-2 text-xs text-slate-400 italic">{s.referencePoint}</p>
+              )}
             </div>
-            <span className="font-bold text-slate-800 text-xs">Monitoreo - Cusco</span>
-          </div>
-          <button onClick={() => mutate()} className="p-1 rounded hover:bg-slate-100">
-            <RefreshCw size={12} className="text-slate-500" />
-          </button>
-        </div>
-
-        <div className="flex gap-1 mb-2">
-          {([
-            { id: 'routes' as const, label: 'Rutas', icon: MapPin },
-            { id: 'zones' as const, label: 'Zonas', icon: Layers },
-          ]).map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition ${
-                activeTab === tab.id ? 'bg-cyan-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              <tab.icon size={10} />
-              <span>{tab.label}</span>
-            </button>
           ))}
-        </div>
-
-        <button
-          onClick={() => setDrawMode(!drawMode)}
-          className={`w-full flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition ${
-            drawMode ? 'bg-red-500 text-white' : 'bg-emerald-500 text-white hover:bg-emerald-600'
-          }`}
-        >
-          {drawMode ? <MousePointer size={10} /> : <Pencil size={10} />}
-          <span>{drawMode ? 'Cancelar' : 'Dibujar Ruta'}</span>
-        </button>
-      </div>
-
-      <div className="absolute bottom-3 left-3 rounded-xl bg-slate-900/90 px-3 py-2 shadow-lg z-[1000] max-w-[300px] border border-slate-700">
-        <p className="text-[10px] font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-          {activeTab === 'routes' ? 'Rutas' : 'Zonas'}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {activeTab === 'routes' && data?.routes?.features?.map((f) => (
-            <button 
-              key={f.properties.id} 
-              onClick={() => toggleRoute(f.properties.id)}
-              className={`flex items-center gap-1.5 px-2 py-1 rounded transition-colors ${hiddenRouteIds.includes(f.properties.id) ? 'opacity-40 grayscale' : 'hover:bg-white/10'}`}
-            >
-              <div className="w-3 h-0.5 rounded" style={{ backgroundColor: f.properties?.color }} />
-              <span className="text-[10px] text-white">{f.properties?.name}</span>
-            </button>
-          ))}
-          {activeTab === 'zones' && data?.zones?.features?.map((f) => (
-            <button 
-              key={f.properties.id} 
-              onClick={() => toggleZone(f.properties.id)}
-              className={`flex items-center gap-1.5 px-2 py-1 rounded transition-colors ${hiddenZoneIds.includes(f.properties.id) ? 'opacity-40 grayscale' : 'hover:bg-white/10'}`}
-            >
-              <div className="w-2.5 h-2.5 rounded" style={{ backgroundColor: f.properties?.stroke, opacity: 0.8 }} />
-              <span className="text-[10px] text-white">{f.properties?.name}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="absolute bottom-3 right-3 rounded-lg bg-emerald-500 px-2 py-1 shadow z-[1000]">
-        <span className="flex items-center gap-1 text-white text-[10px] font-medium">
-          <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-          En Vivo
-        </span>
-      </div>
-
-      <div className="absolute top-3 right-3 rounded-lg bg-black/70 px-2 py-1 z-[1000]">
-        <p className="text-white text-[10px]">{counts.routes} rutas · {counts.zones} zonas</p>
-      </div>
-
-      {isLoading && (
-        <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-[1001]">
-          <div className="text-center">
-            <div className="w-8 h-8 border-3 border-cyan-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            <p className="text-xs text-slate-600">Sincronizando...</p>
-          </div>
         </div>
       )}
 
-      {drawMode && (
-        <div className="absolute inset-0 bg-cyan-500/10 z-[999]" />
+      {/* Aviso sin datos */}
+      {noData && !showStreetResults && (
+        <div className="flex items-center gap-3 px-5 py-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-sm">
+          <AlertCircle size={18} className="shrink-0" />
+          <span>
+            No hay datos disponibles para <strong>{selectedZone?.name}</strong>.
+            Intenta con otra zona.
+          </span>
+        </div>
       )}
 
-      {drawMode && (
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white px-6 py-4 rounded-xl shadow-xl z-[1001] text-center max-w-xs">
-          <Pencil size={24} className="mx-auto mb-2 text-cyan-600" />
-          <p className="text-sm font-medium text-slate-800 mb-1">Modo Público</p>
-          <p className="text-xs text-slate-500 mb-3">La creación de rutas está reservada para los administradores en el panel de control.</p>
-          <button
-            onClick={() => setDrawMode(false)}
-            className="px-4 py-1.5 bg-cyan-600 text-white text-xs rounded-lg hover:bg-cyan-700"
-          >
-            Entendido
-          </button>
+      {/* Criterio 3 — sin resultados de calle */}
+      {showStreetResults && !schedulesLoading && (!schedules || schedules.length === 0) && (
+        <div className="flex items-center gap-3 px-5 py-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-sm">
+          <AlertCircle size={18} className="shrink-0" />
+          <span>
+            No se encontraron resultados para <strong>&quot;{streetQuery}&quot;</strong>.
+            Intenta con otro nombre de calle.
+          </span>
+        </div>
+      )}
+
+      {/* Área del mapa */}
+      {!showStreetResults && (
+        <div className="bg-white rounded-[2rem] p-6 border border-slate-200 shadow-sm h-[520px] relative overflow-hidden">
+          {schedulesLoading && hasSelection && (
+            <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-10 rounded-[2rem]">
+              <Loader2 size={32} className="animate-spin text-sky-400" />
+            </div>
+          )}
+
+          <div className="absolute inset-0 flex items-center justify-center text-slate-400">
+            <div className="text-center">
+              <Map size={48} className="mx-auto mb-4 text-slate-300" />
+              {selectedZone ? (
+                <>
+                  <h3 className="text-2xl font-bold text-slate-800">{selectedZone.name}</h3>
+                  <p className="text-slate-500 max-w-xl mt-1">Zona seleccionada</p>
+                </>
+              ) : (
+                <p className="text-lg text-slate-400">
+                  Selecciona una zona o busca una calle para ver información en el mapa.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="absolute top-6 right-6 bg-white p-4 rounded-2xl shadow-md border border-slate-100 w-80">
+            <h4 className="font-bold text-slate-800">Información de la zona</h4>
+            {selectedZone ? (
+              <div className="mt-2 text-sm text-slate-700 space-y-2">
+                <div>Nombre: <strong>{selectedZone.name}</strong></div>
+                <div>
+                  Horarios encontrados:{' '}
+                  <strong>{schedulesLoading ? '...' : (schedules?.length ?? 0)}</strong>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-slate-500">
+                Sin zona seleccionada. Puedes explorar buscando una calle o eligiendo una zona.
+              </p>
+            )}
+          </div>
         </div>
       )}
     </div>
