@@ -31,9 +31,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={`
-              w-full pl-12 pr-4 py-3 rounded-2xl bg-[#f8fafc]/80 border-none
+              w-full pl-12 pr-4 py-3 rounded-2xl bg-white border border-slate-200
               focus:ring-2 text-slate-700 outline-none transition-all font-medium
-              ${error ? 'ring-2 ring-red-500 focus:ring-red-500' : 'focus:ring-[#7dd3fc]'}
+              ${error ? 'border-red-500 ring-2 ring-red-500 focus:ring-red-500' : 'focus:border-[#7dd3fc] focus:ring-[#7dd3fc]'}
               ${leftIcon ? 'pl-12' : 'pl-4'}
               ${rightIcon ? 'pr-12' : 'pr-4'}
               ${className}

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -13,11 +13,15 @@ import {
   Mail,
   Clock,
   MapPin,
-  AlertTriangle
+  AlertTriangle,
 } from "lucide-react";
+import { PublicIncidentReportForm } from '@/features/incidents/components/public-incident-report-form'
+import { Modal } from '@/components/ui/modal'
 
 
 export default function CleanCityLanding() {
+  const [showReportModal, setShowReportModal] = useState(false)
+
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-800 font-sans selection:bg-[#bbf7d0]">
       {/* Navbar */}
@@ -82,10 +86,10 @@ export default function CleanCityLanding() {
                 <MapPin size={20} />
                 Consultar mi zona
               </Link>
-              <Link href="/reportes" className="flex items-center justify-center gap-2 px-8 py-4 bg-white text-slate-700 font-bold rounded-2xl shadow-lg shadow-slate-200 hover:bg-[#f8fafc] hover:scale-105 transition-all border border-slate-100">
+              <button type="button" onClick={() => setShowReportModal(true)} className="flex items-center justify-center gap-2 px-8 py-4 bg-white text-slate-700 font-bold rounded-2xl shadow-lg shadow-slate-200 hover:bg-[#f8fafc] hover:scale-105 transition-all border border-slate-100">
                 <AlertTriangle size={20} />
                 Reportar incidencia
-              </Link>
+              </button>
             </div>
           </div>
           
@@ -118,6 +122,101 @@ export default function CleanCityLanding() {
           </div>
         </div>
       </section>
+
+      <Modal
+        isOpen={showReportModal}
+        onClose={() => setShowReportModal(false)}
+        size="2xl"
+        className="rounded-[3rem]"
+      >
+        <div className="glass-card relative space-y-6 rounded-[3rem] p-6 sm:p-8 overflow-hidden">
+          <div className="pointer-events-none absolute -right-20 top-12 h-56 w-56 rounded-full bg-[#7dd3fc]/30 blur-3xl" />
+          <div className="pointer-events-none absolute -left-16 bottom-6 h-40 w-40 rounded-full bg-[#86efac]/25 blur-2xl" />
+          <div className="relative flex flex-col gap-5">
+            <div className="flex flex-col gap-4">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#dbeafe] text-[#2563eb] w-fit text-sm font-semibold">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#3b82f6] opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#2563eb]" />
+                </span>
+                Reporte Ciudadano
+              </div>
+              <div>
+                <p className="text-sm uppercase tracking-[0.24em] text-slate-500 font-semibold">Tu reporte anónimo</p>
+                <h3 className="mt-3 text-3xl font-semibold text-slate-900">Haz que tu ciudad sea más limpia y segura</h3>
+              </div>
+            </div>
+            <p className="text-slate-600 leading-7 max-w-3xl">
+              Envía un reporte sin identificación personal para avisar sobre basura acumulada, contenedores llenos, interrupciones en rutas o cualquier punto crítico que requiera atención del equipo de recolección.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <div className="rounded-[2.5rem] bg-white/95 p-6 border border-slate-200/70 shadow-sm">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-100 text-cyan-700">
+                  <Leaf size={18} />
+                </span>
+                <div>
+                  <p className="text-sm uppercase tracking-[0.18em] text-slate-500 font-semibold">¿Qué puedes reportar?</p>
+                  <p className="text-sm text-slate-600 mt-1">Selecciona el tipo de incidencia para describirla con claridad.</p>
+                </div>
+              </div>
+              <ul className="space-y-3 text-slate-700">
+                <li className="flex items-start gap-3">
+                  <span className="mt-1 h-2.5 w-2.5 rounded-full bg-slate-900"></span>
+                  Basura acumulada
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="mt-1 h-2.5 w-2.5 rounded-full bg-slate-900"></span>
+                  Contenedores llenos
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="mt-1 h-2.5 w-2.5 rounded-full bg-slate-900"></span>
+                  Camión que no pasó
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="mt-1 h-2.5 w-2.5 rounded-full bg-slate-900"></span>
+                  Punto crítico de residuos
+                </li>
+              </ul>
+            </div>
+            <div className="rounded-3xl bg-white p-6 border border-slate-200 shadow-sm">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                  <CheckCircle size={18} />
+                </span>
+                <div>
+                  <p className="text-sm uppercase tracking-[0.18em] text-slate-500 font-semibold">¿Qué recibirás?</p>
+                  <p className="text-sm text-slate-600 mt-1">Te damos confirmación y seguimiento de tu incidencia.</p>
+                </div>
+              </div>
+              <ul className="space-y-3 text-slate-700">
+                <li className="flex items-start gap-3">
+                  <span className="mt-1 h-2.5 w-2.5 rounded-full bg-slate-900"></span>
+                  Confirmación inmediata
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="mt-1 h-2.5 w-2.5 rounded-full bg-slate-900"></span>
+                  Código de seguimiento
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="mt-1 h-2.5 w-2.5 rounded-full bg-slate-900"></span>
+                  Atención anónima
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="mt-1 h-2.5 w-2.5 rounded-full bg-slate-900"></span>
+                  Mejor monitoreo de la ciudad
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="rounded-[2.5rem] bg-white/95 border border-slate-200/70 shadow-sm overflow-hidden">
+            <PublicIncidentReportForm />
+          </div>
+        </div>
+      </Modal>
 
       {/* Stats Section */}
       <section className="py-12 bg-white/60 backdrop-blur-md border-y border-slate-100">

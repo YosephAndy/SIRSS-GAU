@@ -9,7 +9,6 @@ export const incidentReportSchema = z.object({
   ]),
   location: z.string().min(5, 'Ubicación inválida'),
   description: z.string().min(10, 'La descripción debe tener al menos 10 caracteres'),
-  imageUrl: z.string().optional(),
 })
 
 export type IncidentReportFormValues = z.infer<typeof incidentReportSchema>

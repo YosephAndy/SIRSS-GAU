@@ -6,7 +6,7 @@ import { AlertTriangle, Clock, AlertOctagon } from 'lucide-react'
 export default function AlertsPage() {
   return (
     <div className="py-16 px-4 bg-slate-50 min-h-screen">
-      <div className="w-full max-w-[1600px] xl:px-12 mx-auto">
+      <div className="w-full max-w-400 xl:px-12 mx-auto">
         <h3 className="text-2xl font-bold text-slate-800 flex items-center gap-3 mb-6">
           <AlertTriangle className="text-amber-500" size={28} />
           Alertas Activas
