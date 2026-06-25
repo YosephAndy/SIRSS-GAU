@@ -5,7 +5,7 @@ import { MessageSquare, Clock, Leaf, ChevronRight, Megaphone, AlertCircle } from
 import { getAnnouncements } from '@/features/alerts/actions/alert.actions'
 
 type Priority = 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT'
-type Announcement = { id: number; title: string; content: string; priority: Priority; isActive: boolean; createdAt: Date; expiresAt: Date | null; updatedAt: Date }
+type Announcement = { id: number; title: string; content: string; priority: Priority; isActive: boolean; createdAt: Date; expiresAt: Date | null; updatedAt: Date; images?: any }
 
 export const dynamic = 'force-dynamic'
 
@@ -83,6 +83,17 @@ export default async function AnnouncementsPage() {
                         </span>
                       </div>
                       <p className="text-slate-600 leading-relaxed text-base">{ann.content}</p>
+                      
+                      {ann.images && Array.isArray(ann.images) && ann.images.length > 0 && (
+                        <div className="flex gap-3 mt-4 pt-4 border-t border-slate-100">
+                          {(ann.images as string[]).map((img, idx) => (
+                            <div key={idx} className="relative w-32 h-32 rounded-xl overflow-hidden border border-slate-200">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={img} alt="Adjunto" className="w-full h-full object-cover" />
+                            </div>
+                          ))}
+                        </div>
+                      )}
                       <div className="flex items-center gap-4 mt-5 pt-4 border-t border-slate-100 text-xs text-slate-400">
                         <span className="flex items-center gap-1.5">
                           <Clock size={12} />

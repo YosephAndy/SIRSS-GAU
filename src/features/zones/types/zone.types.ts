@@ -4,4 +4,5 @@ export type ZoneRecord = {
   geometry?: unknown
   description?: string
   color?: string
+  routeCount?: number
 }

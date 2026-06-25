@@ -3,12 +3,30 @@
 import React, { useState, useTransition } from 'react'
 import {
   Bell, MessageSquare, Plus, Trash2, ToggleLeft, ToggleRight,
-  AlertCircle, CheckCircle2, X, ChevronDown, Megaphone, Clock
+  AlertCircle, CheckCircle2, X, Megaphone, Clock
 } from 'lucide-react'
 import {
   createAlertAction, deleteAlertAction,
   createAnnouncementAction, toggleAnnouncementAction, deleteAnnouncementAction
 } from '../actions/alert.actions'
+
+function formatDate(date: Date): string {
+  const d = new Date(date)
+  const day = String(d.getDate()).padStart(2, '0')
+  const month = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][d.getMonth()]
+  const year = d.getFullYear()
+  const hours = String(d.getHours()).padStart(2, '0')
+  const minutes = String(d.getMinutes()).padStart(2, '0')
+  return `${day} ${month}. ${year}, ${hours}:${minutes}`
+}
+
+function formatDateShort(date: Date): string {
+  const d = new Date(date)
+  const day = String(d.getDate()).padStart(2, '0')
+  const month = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][d.getMonth()]
+  const year = d.getFullYear()
+  return `${day} ${month}. ${year}`
+}
 
 type Priority = 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT'
 
@@ -87,11 +105,11 @@ export function AdminAlertsClient({ alerts: initialAlerts, announcements: initia
       <div className="bg-white border-b border-slate-200 px-6 py-5">
         <div className="max-w-5xl mx-auto">
           <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-            <Bell size={22} className="text-blue-500" />
-            Gestión de Alertas y Comunicados
+            <Bell size={22} className="text-red-500" />
+            Gestión de Alertas
           </h1>
           <p className="text-slate-500 text-sm mt-0.5">
-            Publica alertas de emergencia y comunicados generales para los ciudadanos.
+            Publica alertas de emergencia para los ciudadanos.
           </p>
         </div>
       </div>
@@ -107,25 +125,9 @@ export function AdminAlertsClient({ alerts: initialAlerts, announcements: initia
           </div>
         )}
 
-        {/* Tabs */}
-        <div className="flex gap-1 bg-white border border-slate-200 rounded-2xl p-1.5 w-fit shadow-sm">
-          {([['alerts', Bell, 'Alertas'], ['announcements', MessageSquare, 'Comunicados']] as const).map(([key, Icon, label]) => (
-            <button
-              key={key}
-              onClick={() => setTab(key)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
-                tab === key ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <Icon size={16} /> {label}
-            </button>
-          ))}
-        </div>
-
         {/* ── ALERTS TAB ── */}
-        {tab === 'alerts' && (
-          <div className="space-y-4">
-            {/* Botón nuevo */}
+        <div className="space-y-4">
+          {/* Botón nuevo */}
             <div className="flex justify-end">
               <button
                 onClick={() => setShowAlertForm(!showAlertForm)}
@@ -142,9 +144,9 @@ export function AdminAlertsClient({ alerts: initialAlerts, announcements: initia
                   <h3 className="font-bold text-slate-800 flex items-center gap-2"><Bell size={16} className="text-red-500" /> Crear nueva alerta</h3>
                   <button onClick={() => setShowAlertForm(false)}><X size={18} className="text-slate-400 hover:text-slate-600" /></button>
                 </div>
-                <input value={alertTitle} onChange={(e) => setAlertTitle(e.target.value)} placeholder="Título de la alerta*" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 bg-slate-50" />
-                <textarea value={alertMessage} onChange={(e) => setAlertMessage(e.target.value)} placeholder="Mensaje de la alerta*" rows={3} className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 bg-slate-50 resize-none" />
-                <input value={alertZona} onChange={(e) => setAlertZona(e.target.value)} placeholder="Zona afectada (opcional)" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 bg-slate-50" />
+                <input value={alertTitle} onChange={(e) => setAlertTitle(e.target.value)} placeholder="Título de la alerta*" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 bg-slate-50 text-slate-900 placeholder:text-slate-400" />
+                <textarea value={alertMessage} onChange={(e) => setAlertMessage(e.target.value)} placeholder="Mensaje de la alerta*" rows={3} className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 bg-slate-50 resize-none text-slate-900 placeholder:text-slate-400" />
+                <input value={alertZona} onChange={(e) => setAlertZona(e.target.value)} placeholder="Zona afectada (opcional)" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 bg-slate-50 text-slate-900 placeholder:text-slate-400" />
                 <div className="flex justify-end gap-2">
                   <button onClick={() => setShowAlertForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">Cancelar</button>
                   <button onClick={handleCreateAlert} disabled={isPending || !alertTitle.trim() || !alertMessage.trim()} className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-bold transition-colors disabled:opacity-60">
@@ -172,7 +174,7 @@ export function AdminAlertsClient({ alerts: initialAlerts, announcements: initia
                     {alert.zona && <span className="text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">{alert.zona}</span>}
                   </div>
                   <p className="text-sm text-slate-600 mt-1">{alert.message}</p>
-                  <p className="text-xs text-slate-400 mt-1.5 flex items-center gap-1"><Clock size={11} /> {new Date(alert.sentAt).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+                  <p className="text-xs text-slate-400 mt-1.5 flex items-center gap-1"><Clock size={11} /> {formatDate(alert.sentAt)}</p>
                 </div>
                 <button onClick={() => handleDeleteAlert(alert.id)} disabled={isPending} className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-60">
                   <Trash2 size={16} />
@@ -180,80 +182,6 @@ export function AdminAlertsClient({ alerts: initialAlerts, announcements: initia
               </div>
             ))}
           </div>
-        )}
-
-        {/* ── ANNOUNCEMENTS TAB ── */}
-        {tab === 'announcements' && (
-          <div className="space-y-4">
-            <div className="flex justify-end">
-              <button
-                onClick={() => setShowAnnForm(!showAnnForm)}
-                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2.5 rounded-xl transition-colors text-sm shadow-sm"
-              >
-                <Plus size={16} /> Nuevo Comunicado
-              </button>
-            </div>
-
-            {showAnnForm && (
-              <div className="bg-white rounded-2xl border border-blue-200 shadow-sm p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-slate-800 flex items-center gap-2"><Megaphone size={16} className="text-blue-500" /> Crear comunicado</h3>
-                  <button onClick={() => setShowAnnForm(false)}><X size={18} className="text-slate-400 hover:text-slate-600" /></button>
-                </div>
-                <input value={annTitle} onChange={(e) => setAnnTitle(e.target.value)} placeholder="Título del comunicado*" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 bg-slate-50" />
-                <textarea value={annContent} onChange={(e) => setAnnContent(e.target.value)} placeholder="Contenido del comunicado*" rows={4} className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 bg-slate-50 resize-none" />
-                <div className="flex items-center gap-3">
-                  <label className="text-sm font-semibold text-slate-600">Prioridad:</label>
-                  <select value={annPriority} onChange={(e) => setAnnPriority(e.target.value as Priority)} className="px-3 py-2 text-sm rounded-xl border border-slate-200 outline-none focus:border-blue-400 bg-slate-50">
-                    {Object.entries(PRIORITY_CONFIG).map(([k, v]) => (
-                      <option key={k} value={k}>{v.label}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex justify-end gap-2">
-                  <button onClick={() => setShowAnnForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">Cancelar</button>
-                  <button onClick={handleCreateAnnouncement} disabled={isPending || !annTitle.trim() || !annContent.trim()} className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition-colors disabled:opacity-60">
-                    <Megaphone size={14} /> {isPending ? 'Publicando...' : 'Publicar Comunicado'}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {initialAnnouncements.length === 0 && !showAnnForm && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
-                <MessageSquare size={40} className="text-slate-300 mx-auto mb-3" />
-                <p className="text-slate-500 font-medium">No hay comunicados publicados.</p>
-              </div>
-            )}
-            {initialAnnouncements.map((ann) => {
-              const pcfg = PRIORITY_CONFIG[ann.priority]
-              return (
-                <div key={ann.id} className={`bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-4 flex items-start gap-4 ${!ann.isActive ? 'opacity-60' : ''}`}>
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
-                    <Megaphone size={18} className="text-blue-500" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-bold text-slate-800 text-sm">{ann.title}</p>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${pcfg.color}`}>{pcfg.label}</span>
-                      {!ann.isActive && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 border border-slate-200">Inactivo</span>}
-                    </div>
-                    <p className="text-sm text-slate-600 mt-1 line-clamp-2">{ann.content}</p>
-                    <p className="text-xs text-slate-400 mt-1.5 flex items-center gap-1"><Clock size={11} /> {new Date(ann.createdAt).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
-                  </div>
-                  <div className="flex gap-1 shrink-0">
-                    <button onClick={() => handleToggleAnnouncement(ann.id, ann.isActive)} disabled={isPending} title={ann.isActive ? 'Desactivar' : 'Activar'} className="p-2 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-blue-50 transition-colors disabled:opacity-60">
-                      {ann.isActive ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
-                    </button>
-                    <button onClick={() => handleDeleteAnnouncement(ann.id)} disabled={isPending} className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-60">
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
       </div>
     </div>
   )

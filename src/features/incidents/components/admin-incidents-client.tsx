@@ -225,6 +225,23 @@ export function AdminIncidentsClient({ incidents }: AdminIncidentsClientProps) {
                     <div className="bg-white border border-slate-100 rounded-xl p-4">
                       <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Descripción completa</p>
                       <p className="text-sm text-slate-700 leading-relaxed">{inc.description}</p>
+                      {(() => {
+                        const incImages = Array.isArray(inc.images) ? (inc.images as string[]) : []
+                        if (incImages.length === 0) return null
+                        return (
+                          <div className="mt-4 pt-4 border-t border-slate-100">
+                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Imágenes adjuntas</p>
+                            <div className="flex gap-2">
+                              {incImages.map((img, idx) => (
+                                <div key={idx} className="relative w-24 h-24 rounded-lg overflow-hidden border border-slate-200">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img src={img} alt="Evidencia" className="w-full h-full object-cover" />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )
+                      })()}
                     </div>
 
                     {/* Cambiar estado */}

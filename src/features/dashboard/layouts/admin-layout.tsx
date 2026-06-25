@@ -5,19 +5,18 @@ import { signOut } from 'next-auth/react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { 
-  Leaf, Truck, Trash2, CheckCircle, AlertTriangle, 
-  MapPin, Settings, LogOut, FileText, Plus, Edit2, 
-  Calendar, Map, Route, Users, Bell, MessageSquare, 
+  Leaf, Truck, CheckCircle, AlertTriangle, 
+  MapPin, LogOut, FileText, 
+  Calendar, Map, Route, Users, Bell, 
   Clock, BarChart2, Download, ChevronDown, ChevronRight, Menu, X
 } from 'lucide-react'
-import { CreateAnnouncementModal } from '@/features/announcements/components/create-announcement-modal'
 
 const SIDEBAR_GROUPS = [
   {
     title: "GESTIÓN OPERATIVA",
     items: [
       { id: "SIRSS-50", label: "Gestionar puntos de recolección", icon: <MapPin size={18} />, href: "#" },
-      { id: "SIRSS-27", label: "Gestionar zonas", icon: <Map size={18} />, href: "#" },
+      { id: "SIRSS-27", label: "Gestionar zonas", icon: <Map size={18} />, href: "/admin/zones" },
       { id: "SIRSS-48", label: "Gestionar rutas", icon: <Route size={18} />, href: "/admin/routes" },
       { id: "SIRSS-28", label: "Gestionar horarios", icon: <Calendar size={18} />, href: "/admin/schedules" },
     ]
@@ -35,13 +34,7 @@ const SIDEBAR_GROUPS = [
       { id: "SIRSS-57", label: "Revisar incidencias ciudadanas", icon: <AlertTriangle size={18} />, href: "/admin/incidents" },
       { id: "SIRSS-59", label: "Validar incidencias", icon: <CheckCircle size={18} />, href: "#" },
       { id: "SIRSS-55", label: "Gestionar alertas", icon: <Bell size={18} />, href: "/admin/alerts" },
-    ]
-  },
-  {
-    title: "COMUNICACIÓN",
-    items: [
-      { id: "SIRSS-54", label: "Publicar comunicados", icon: <MessageSquare size={18} />, action: "OPEN_MODAL" },
-      { id: "SIRSS-60", label: "Configurar recordatorios", icon: <Clock size={18} />, href: "#" },
+      { id: "SIRSS-XX", label: "Gestionar comunicados", icon: <FileText size={18} />, href: "/admin/announcements" },
     ]
   },
   {
@@ -54,22 +47,19 @@ const SIDEBAR_GROUPS = [
       { id: "SIRSS-63", label: "Exportar reportes", icon: <Download size={18} />, href: "#" },
     ]
   }
-];
+]
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [openGroups, setOpenGroups] = useState<Record<number, boolean>>({ 0: true });
-  const [isAnnouncementModalOpen, setIsAnnouncementModalOpen] = useState(false);
-  const pathname = usePathname();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
+  const [openGroups, setOpenGroups] = useState<Record<number, boolean>>({ 0: true })
+  const pathname = usePathname()
 
   const toggleGroup = (index: number) => {
-    setOpenGroups(prev => ({ ...prev, [index]: !prev[index] }));
-  };
+    setOpenGroups(prev => ({ ...prev, [index]: !prev[index] }))
+  }
 
   return (
     <div className="min-h-screen bg-[#f8fafc] font-sans text-slate-800 flex overflow-hidden">
-      
-      {/* SIDEBAR */}
       <aside 
         className={`fixed md:relative top-0 left-0 h-screen transition-all duration-300 z-30 flex flex-col shadow-xl md:shadow-[4px_0_24px_rgba(0,0,0,0.02)] border-r border-slate-800 bg-slate-900 
         ${isSidebarOpen ? 'w-[320px] translate-x-0' : 'w-[320px] -translate-x-full md:w-0 md:border-none md:overflow-hidden'}`}
@@ -106,48 +96,35 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                 {openGroups[gIdx] && (
                   <div className="px-2 pb-2 space-y-1">
                     {group.items.map((item, iIdx) => {
-                      const isActive = pathname === item.href;
-                      
+                      const isActive = pathname === item.href
 
                       const content = (
                         <>
                           <div className={`p-1.5 rounded-lg mr-3 transition-colors ${
-                            isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400 group-hover:bg-slate-700 group-hover:text-slate-300'
+                            isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400'
                           }`}>
                             {item.icon}
                           </div>
-                          <span className="flex-1 text-sm font-semibold truncate">
+                          <span className="flex-1 text-sm font-semibold text-slate-200 truncate">
                             {item.label}
                           </span>
                           {isActive && (
                             <ChevronRight size={16} className="text-white opacity-80" />
                           )}
                         </>
-                      );
+                      )
 
                       const className = `group flex items-center px-3 py-2.5 rounded-xl transition-all duration-200 outline-none ${
                         isActive 
                           ? 'bg-blue-600 text-white shadow-md shadow-blue-900/20' 
                           : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                      }`;
-
-                      if (item.action === "OPEN_MODAL") {
-                        return (
-                          <button 
-                            key={iIdx}
-                            onClick={() => setIsAnnouncementModalOpen(true)}
-                            className={`w-full text-left ${className}`}
-                          >
-                            {content}
-                          </button>
-                        );
-                      }
+                      }`
 
                       return (
                         <Link key={iIdx} href={item.href || '#'} className={className}>
                           {content}
                         </Link>
-                      );
+                      )
                     })}
                   </div>
                 )}
@@ -167,7 +144,6 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Overlay for mobile */}
       {isSidebarOpen && (
         <div 
           className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-20 md:hidden"
@@ -175,9 +151,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         />
       )}
 
-      {/* MAIN CONTENT AREA */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden relative">
-        {/* Toggle Button for Sidebar (Top Left) */}
         <div className="absolute top-6 left-6 z-10">
           <button 
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -192,11 +166,6 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-
-      <CreateAnnouncementModal 
-        isOpen={isAnnouncementModalOpen} 
-        onClose={() => setIsAnnouncementModalOpen(false)}
-      />
     </div>
-  );
+  )
 }

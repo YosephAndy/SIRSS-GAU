@@ -207,6 +207,7 @@ model Announcement {
   isActive  Boolean   @default(true)
   priority  Priority  @default(NORMAL)
   expiresAt DateTime? // si tiene caducidad
+  images    Json?     // array de URLs de fotos
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 }

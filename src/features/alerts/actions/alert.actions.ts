@@ -54,22 +54,17 @@ export async function getAllAnnouncements() {
   }
 }
 
-export async function createAnnouncementAction(data: {
-  title: string
-  content: string
-  priority?: 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT'
-  expiresAt?: Date | null
-}) {
+export async function createAnnouncementAction(data: { title: string; content: string; priority: Priority; images?: string[] }) {
   try {
     await prisma.announcement.create({
       data: {
         title: data.title,
         content: data.content,
-        priority: data.priority || 'NORMAL',
-        expiresAt: data.expiresAt,
+        priority: data.priority,
+        images: data.images || [],
       }
     })
-    revalidatePath('/admin/alerts')
+    revalidatePath('/admin/announcements')
     revalidatePath('/announcements')
     return { success: true, message: 'Comunicado publicado correctamente.' }
   } catch {
@@ -80,7 +75,7 @@ export async function createAnnouncementAction(data: {
 export async function toggleAnnouncementAction(id: number, isActive: boolean) {
   try {
     await prisma.announcement.update({ where: { id }, data: { isActive } })
-    revalidatePath('/admin/alerts')
+    revalidatePath('/admin/announcements')
     revalidatePath('/announcements')
     return { success: true, message: 'Comunicado actualizado.' }
   } catch {
@@ -91,7 +86,7 @@ export async function toggleAnnouncementAction(id: number, isActive: boolean) {
 export async function deleteAnnouncementAction(id: number) {
   try {
     await prisma.announcement.delete({ where: { id } })
-    revalidatePath('/admin/alerts')
+    revalidatePath('/admin/announcements')
     revalidatePath('/announcements')
     return { success: true, message: 'Comunicado eliminado.' }
   } catch {

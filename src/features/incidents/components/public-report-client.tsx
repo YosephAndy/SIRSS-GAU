@@ -2,12 +2,13 @@
 
 import React, { useState, useTransition } from 'react'
 import {
-  AlertTriangle, Send, CheckCircle2, MapPin, AlertCircle,
-  Leaf, ChevronDown, FileText
+  AlertTriangle, Send, CheckCircle2, MapPin,
+  Leaf, ChevronDown, FileText, Camera, X, Image as ImageIcon
 } from 'lucide-react'
 import Link from 'next/link'
 import { createIncidentAction } from '@/features/incidents/actions/incident.actions'
-import type { IncidentType } from '@prisma/client'
+
+type IncidentType = 'MISSED_COLLECTION' | 'SPILL' | 'BLOCKED_ROAD' | 'VEHICLE_BREAKDOWN' | 'OTHER'
 
 const INCIDENT_TYPES: { value: IncidentType; label: string; description: string; color: string }[] = [
   { value: 'MISSED_COLLECTION', label: 'Recojo no realizado', description: 'El camión no pasó por mi zona en el horario establecido.', color: 'border-amber-300 bg-amber-50 text-amber-700 hover:border-amber-400' },
@@ -25,8 +26,35 @@ export function PublicReportClient() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [zona, setZona] = useState('')
+  const [images, setImages] = useState<string[]>([])
   const [isPending, startTransition] = useTransition()
   const [success, setSuccess] = useState(false)
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files) return
+    const files = Array.from(e.target.files)
+    
+    // Check max limit
+    if (images.length + files.length > 2) {
+      alert('Solo puedes subir un máximo de 2 imágenes.')
+      return
+    }
+
+    files.forEach(file => {
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setImages(prev => {
+          if (prev.length >= 2) return prev
+          return [...prev, reader.result as string]
+        })
+      }
+      reader.readAsDataURL(file)
+    })
+  }
+
+  const removeImage = (index: number) => {
+    setImages(prev => prev.filter((_, i) => i !== index))
+  }
 
   const handleSubmit = () => {
     if (!selectedType || !title.trim() || !description.trim()) return
@@ -36,6 +64,7 @@ export function PublicReportClient() {
         description: description.trim(),
         type: selectedType,
         zona: zona || undefined,
+        images: images,
       })
       if (res.success) setSuccess(true)
     })
@@ -114,7 +143,7 @@ export function PublicReportClient() {
                       key={t.value}
                       onClick={() => setSelectedType(t.value)}
                       className={`p-4 rounded-2xl border-2 text-left transition-all hover:scale-[1.01] ${
-                        selectedType === t.value ? t.color + ' ring-2 ring-offset-1 ring-amber-400' : 'border-slate-200 bg-white hover:border-slate-300'
+                        selectedType === t.value ? t.color + ' ring-2 ring-offset-1 ring-amber-400' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
                       }`}
                     >
                       <p className="font-bold text-sm">{t.label}</p>
@@ -143,7 +172,7 @@ export function PublicReportClient() {
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       placeholder="Ej: Camión no pasó el lunes en la Av. La Cultura"
-                      className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100 bg-slate-50"
+                      className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100 bg-slate-50 text-slate-900 placeholder:text-slate-400"
                     />
                   </div>
                   <div>
@@ -153,7 +182,7 @@ export function PublicReportClient() {
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Describe lo que sucedió, dónde y a qué hora aproximadamente..."
                       rows={4}
-                      className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100 bg-slate-50 resize-none"
+                      className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100 bg-slate-50 resize-none text-slate-900 placeholder:text-slate-400"
                     />
                   </div>
                   <div>
@@ -164,13 +193,41 @@ export function PublicReportClient() {
                       <select
                         value={zona}
                         onChange={(e) => setZona(e.target.value)}
-                        className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm outline-none focus:border-amber-400 bg-slate-50 appearance-none"
+                        className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm outline-none focus:border-amber-400 bg-slate-50 appearance-none text-slate-900"
                       >
                         <option value="">Seleccionar zona...</option>
                         {ZONAS.map((z) => <option key={z} value={z}>{z}</option>)}
                       </select>
                       <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                     </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+                      <Camera size={14} /> Fotos de evidencia (opcional, máx 2)
+                    </label>
+                    {images.length > 0 && (
+                      <div className="flex gap-3 mb-3">
+                        {images.map((img, idx) => (
+                          <div key={idx} className="relative w-20 h-20 rounded-xl overflow-hidden border border-slate-200">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={img} alt="Evidencia" className="w-full h-full object-cover" />
+                            <button
+                              onClick={() => removeImage(idx)}
+                              className="absolute top-1 right-1 bg-white/90 text-red-500 rounded-full p-1 hover:bg-white transition-colors"
+                            >
+                              <X size={12} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {images.length < 2 && (
+                      <label className="flex items-center justify-center gap-2 w-full py-3 px-4 border-2 border-dashed border-slate-200 rounded-2xl cursor-pointer hover:border-amber-400 hover:bg-amber-50 transition-colors text-slate-500 hover:text-amber-600 font-medium text-sm">
+                        <ImageIcon size={18} />
+                        <span>Subir imagen</span>
+                        <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
+                      </label>
+                    )}
                   </div>
                 </div>
                 <div className="flex gap-3">
@@ -195,6 +252,16 @@ export function PublicReportClient() {
                   </div>
                   <p className="font-bold text-slate-800">{title}</p>
                   <p className="text-sm text-slate-600 leading-relaxed">{description}</p>
+                  {images.length > 0 && (
+                    <div className="flex gap-2 mt-3 pt-3 border-t border-amber-200/50">
+                      {images.map((img, idx) => (
+                        <div key={idx} className="w-12 h-12 rounded-lg overflow-hidden border border-amber-200">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={img} alt="Evidencia" className="w-full h-full object-cover" />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-start gap-3">
                   <FileText size={16} className="text-slate-400 mt-0.5 shrink-0" />
