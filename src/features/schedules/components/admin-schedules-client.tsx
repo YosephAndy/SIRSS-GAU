@@ -106,7 +106,7 @@ export function AdminSchedulesClient({ initialDataset }: AdminSchedulesClientPro
       <div className="bg-white border-b border-slate-200 px-6 py-5">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">Gestión de Rutas</h1>
+            <h1 className="text-2xl font-bold text-slate-800">Gestión de Horarios</h1>
             <p className="text-slate-500 text-sm mt-0.5">Administra las rutas y horarios de recolección</p>
           </div>
           <button
@@ -115,7 +115,7 @@ export function AdminSchedulesClient({ initialDataset }: AdminSchedulesClientPro
             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-xl transition-colors text-sm shadow-sm"
           >
             <PlusCircle size={18} />
-            Nueva Ruta
+            Nuevo Horario
           </button>
         </div>
       </div>
@@ -222,7 +222,7 @@ export function AdminSchedulesClient({ initialDataset }: AdminSchedulesClientPro
                   <List size={20} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-slate-800">{editingId ? 'Editar Ruta' : 'Nueva Ruta'}</h2>
+                  <h2 className="text-lg font-bold text-slate-800">{editingId ? 'Editar Horario' : 'Nuevo Horario'}</h2>
                 </div>
               </div>
               <button

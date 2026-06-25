@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { AdminDashboardScreen } from "@/features/dashboard/screens/admin-dashboard-screen";
 import { CitizenDashboardScreen } from "@/features/dashboard/screens/citizen-dashboard-screen";
 import { DriverDashboardScreen } from "@/features/dashboard/screens/driver-dashboard-screen";
+import { AdminLayout } from "@/features/dashboard/layouts/admin-layout";
 import { redirect } from "next/navigation";
 
 export default async function DashboardPage() {
@@ -17,7 +18,11 @@ export default async function DashboardPage() {
   if (role === "ADMIN") {
     const { getAnnouncements } = await import("@/features/announcements/services/announcement.service");
     const announcements = await getAnnouncements();
-    return <AdminDashboardScreen initialAnnouncements={announcements} />;
+    return (
+      <AdminLayout>
+        <AdminDashboardScreen initialAnnouncements={announcements} />
+      </AdminLayout>
+    );
   }
   if (role === "DRIVER") return <DriverDashboardScreen />;
   

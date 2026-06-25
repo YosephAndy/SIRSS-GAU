@@ -1,6 +1,7 @@
 import React from 'react'
 import { getAllSchedules } from '@/features/schedules/services/schedule.service'
 import { AdminSchedulesClient } from '@/features/schedules/components/admin-schedules-client'
+import { AdminLayout } from '@/features/dashboard/layouts/admin-layout'
 import { Metadata } from 'next'
 
 export const dynamic = 'force-dynamic'
@@ -13,10 +14,12 @@ export default async function AdminSchedulesPage() {
   const dataset = await getAllSchedules()
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] w-full">
-      <AdminSchedulesClient 
-        initialDataset={dataset} 
-      />
-    </div>
+    <AdminLayout>
+      <div className="min-h-screen bg-[#f8fafc] w-full pt-16 md:pt-0">
+        <AdminSchedulesClient 
+          initialDataset={dataset} 
+        />
+      </div>
+    </AdminLayout>
   )
 }
