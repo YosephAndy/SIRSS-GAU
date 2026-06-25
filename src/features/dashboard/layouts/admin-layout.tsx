@@ -18,7 +18,7 @@ const SIDEBAR_GROUPS = [
     items: [
       { id: "SIRSS-50", label: "Gestionar puntos de recolección", icon: <MapPin size={18} />, href: "#" },
       { id: "SIRSS-27", label: "Gestionar zonas", icon: <Map size={18} />, href: "#" },
-      { id: "SIRSS-48", label: "Gestionar rutas", icon: <Route size={18} />, href: "#" },
+      { id: "SIRSS-48", label: "Gestionar rutas", icon: <Route size={18} />, href: "/admin/routes" },
       { id: "SIRSS-28", label: "Gestionar horarios", icon: <Calendar size={18} />, href: "/admin/schedules" },
     ]
   },
@@ -107,8 +107,8 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                   <div className="px-2 pb-2 space-y-1">
                     {group.items.map((item, iIdx) => {
                       const isActive = pathname === item.href;
-                      const isPrimary = isActive || item.isPrimary;
                       
+
                       const content = (
                         <>
                           <div className={`p-1.5 rounded-lg mr-3 transition-colors ${

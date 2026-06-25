@@ -20,6 +20,8 @@ export type FlatSchedule = {
   hasCampanio: boolean
   observations: string | null
   originalId: number
+  lat: number | null
+  lng: number | null
 }
 
 function waypointToFlatSchedule(
@@ -34,6 +36,8 @@ function waypointToFlatSchedule(
     hasCampanio: boolean
     observations: string | null
     originalId: number
+    lat: number | null
+    lng: number | null
   },
   schedule: {
     id: number
@@ -69,6 +73,8 @@ function waypointToFlatSchedule(
     hasCampanio: waypoint.hasCampanio,
     observations: waypoint.observations,
     originalId: waypoint.originalId,
+    lat: waypoint.lat ?? null,
+    lng: waypoint.lng ?? null,
   }
 }
 
@@ -293,6 +299,31 @@ export async function updateSchedule(id: number, data: {
   })
 
   return waypointToFlatSchedule(updatedWaypoint, fullSchedule!)
+}
+
+export async function updateSchedulesSequence(updates: { id: number; sequence: number }[]) {
+  // Usar transacción para actualizar todas las secuencias al mismo tiempo
+  await prisma.$transaction(
+    updates.map((update) => 
+      prisma.waypoint.update({
+        where: { id: update.id },
+        data: { sequence: update.sequence },
+      })
+    )
+  )
+  return { success: true }
+}
+
+export async function updateWaypointCoords(updates: { id: number; lat: number; lng: number }[]) {
+  await prisma.$transaction(
+    updates.map((u) =>
+      prisma.waypoint.update({
+        where: { id: u.id },
+        data: { lat: u.lat, lng: u.lng },
+      })
+    )
+  )
+  return { success: true }
 }
 
 export async function getAllZones() {
