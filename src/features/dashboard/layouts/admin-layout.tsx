@@ -32,9 +32,9 @@ const SIDEBAR_GROUPS = [
   {
     title: "INCIDENCIAS Y ALERTAS",
     items: [
-      { id: "SIRSS-57", label: "Revisar incidencias ciudadanas", icon: <AlertTriangle size={18} />, href: "#" },
+      { id: "SIRSS-57", label: "Revisar incidencias ciudadanas", icon: <AlertTriangle size={18} />, href: "/admin/incidents" },
       { id: "SIRSS-59", label: "Validar incidencias", icon: <CheckCircle size={18} />, href: "#" },
-      { id: "SIRSS-55", label: "Gestionar alertas", icon: <Bell size={18} />, href: "#" },
+      { id: "SIRSS-55", label: "Gestionar alertas", icon: <Bell size={18} />, href: "/admin/alerts" },
     ]
   },
   {
