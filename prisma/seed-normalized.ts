@@ -182,11 +182,12 @@ async function main() {
     const [zoneName, shift, type] = routeKey.split('|')
     
     const route = await prisma.route.create({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       data: {
-        zoneId: zonesMap.get(zoneName) || null,
-        shift: shift as 'MANANA' | 'TARDE' | 'NOCHE' | 'DOMINGO',
-        type: type as 'NORMAL' | 'REPECHAJE' | 'FURGON' | 'TURNO_DOMINICAL' | 'TURNO_NOCHE'
-      }
+        zoneId: zonesMap.get(zoneName) ?? undefined,
+        shift: shift,
+        type: type,
+      } as any
     })
     routeCount++
     
@@ -208,18 +209,20 @@ async function main() {
       const arrivalTime = sortedRows[sortedRows.length - 1]?.hora_llegada || null
       
       const schedule = await prisma.schedule.create({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         data: {
           routeId: route.id,
-          days: days as ('LUNES' | 'MARTES' | 'MIERCOLES' | 'JUEVES' | 'VIERNES' | 'SABADO' | 'DOMINGO')[],
+          days: days as any,
           departureTime,
           arrivalTime,
           zoneName: zoneNameForSchedule
-        }
+        } as any
       })
       scheduleCount++
       
       for (const row of sortedRows) {
         await prisma.waypoint.create({
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           data: {
             scheduleId: schedule.id,
             sequence: row.orden,
@@ -230,7 +233,7 @@ async function main() {
             hasCampanio: row.campaneo === 1,
             observations: row.observaciones,
             originalId: row.id
-          }
+          } as any
         })
         waypointCount++
       }
